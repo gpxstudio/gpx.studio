@@ -207,7 +207,7 @@
 </div>
 
 <div class="absolute bottom-3 left-3 z-10">
-    {#if $selection.type !== 'empty'}
+    {#if $selection.type === 'empty'}
         <Button variant="outline">
             <List />
         </Button>
@@ -215,7 +215,7 @@
 </div>
 
 <div class="absolute bottom-3 right-3 z-10">
-    {#if $selection.type !== 'empty'}
+    {#if $selection.type === 'empty'}
         <DropdownMenu.Root>
             <DropdownMenu.Trigger class={buttonVariants({ variant: 'outline' })}>
                 <Settings size="18" />

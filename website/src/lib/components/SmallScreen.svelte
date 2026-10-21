@@ -19,8 +19,8 @@
     const { selection } = engine;
 </script>
 
-<div class="fixed w-dvw h-dvh">
-    <div class="h-full w-full">
+<div class="fixed w-dvw h-dvh flex flex-col">
+    <div class="relative grow min-h-0 w-full">
         <Menu />
         <!-- <div
             class="absolute top-0 bottom-0 left-0 z-20 flex flex-col justify-center pointer-events-none"
@@ -41,7 +41,7 @@
     </div>
     {#if $selection.type !== 'empty'}
         <div
-            class="absolute bottom-0 w-full flex flex-col gap-1 px-4 z-10 bg-background"
+            class="shrink-0 w-full flex flex-col gap-1 px-4 bg-background"
             style={$elevationProfile ? `height: ${$bottomPanelSize}px` : ''}
         >
             <GPXStatistics
