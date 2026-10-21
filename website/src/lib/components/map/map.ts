@@ -148,6 +148,17 @@ export class MapLibreGLMap {
         });
         map.on('style.load', this.callOnLoadBinded);
 
+        // keep the top edge of the map fixed when its height changes (e.g. bottom panel shown/hidden)
+        let previousHeight = map.getContainer().clientHeight;
+        map.on('resize', () => {
+            const height = map.getContainer().clientHeight;
+            const delta = height - previousHeight;
+            previousHeight = height;
+            if (delta !== 0) {
+                map.panBy([0, delta / 2], { duration: 0 });
+            }
+        });
+
         this._unsubscribes.push(treeFileView.subscribe(() => this.resize()));
         this._unsubscribes.push(elevationProfile.subscribe(() => this.resize()));
         this._unsubscribes.push(bottomPanelSize.subscribe(() => this.resize()));
