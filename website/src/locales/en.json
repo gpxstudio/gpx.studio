@@ -121,6 +121,7 @@
     },
     "toolbar": {
         "routing": {
+            "short": "Edit route",
             "tooltip": "Plan or edit a route",
             "activity": "Activity",
             "use_routing": "Routing",
@@ -233,6 +234,7 @@
             }
         },
         "scissors": {
+            "short": "Crop or split",
             "tooltip": "Crop or split",
             "crop": "Crop",
             "split_as": "Split the trace into",
@@ -240,6 +242,7 @@
             "help": "Use the slider to crop the trace, or split it by clicking on one of the split markers or on the trace itself."
         },
         "time": {
+            "short": "Edit time",
             "tooltip": "Manage time data",
             "start": "Start",
             "end": "End",
@@ -251,6 +254,7 @@
             "help_invalid_selection": "Select a single trace to manage its time data."
         },
         "merge": {
+            "short": "Merge",
             "merge_traces": "Connect the traces",
             "merge_contents": "Merge the contents and keep the traces disconnected",
             "merge_selection": "Merge selection",
@@ -263,17 +267,20 @@
             "selection_tip": "Tip: use {KEYBOARD_SHORTCUT} to add items to the selection."
         },
         "extract": {
+            "short": "Extract",
             "tooltip": "Extract contents to separate items",
             "button": "Extract",
             "help": "Extracting the contents of the selected items will create a separate item for each of their contents.",
             "help_invalid_selection": "Your selection must contain items with multiple traces to extract them."
         },
         "elevation": {
+            "short": "Replace elevation",
             "button": "Request elevation data",
             "help": "Requesting elevation data will erase the existing elevation data, if any, and replace it with data from Mapterhorn.",
             "help_no_selection": "Select a file item to request elevation data."
         },
         "waypoint": {
+            "short": "Points of interest",
             "tooltip": "Create and edit points of interest",
             "icon": "Icon",
             "link": "Link",
@@ -285,6 +292,7 @@
             "help_no_selection": "Select a file to create or edit points of interest."
         },
         "reduce": {
+            "short": "Minify",
             "tooltip": "Reduce the number of GPS points",
             "tolerance": "Tolerance",
             "number_of_points": "Number of GPS points",
@@ -293,6 +301,7 @@
             "help_no_selection": "Select a trace to reduce the number of its GPS points."
         },
         "clean": {
+            "short": "Clean",
             "tooltip": "Clean GPS points and points of interest with a rectangle selection",
             "delete_trackpoints": "Delete GPS points",
             "delete_waypoints": "Delete points of interest",
