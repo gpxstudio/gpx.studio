@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { MapMouseEvent, Popup } from 'maplibre-gl';
     import * as Select from '$lib/components/ui/select';
     import { Switch } from '$lib/components/ui/switch';
     import { Label } from '$lib/components/ui/label/index.js';
@@ -9,10 +8,6 @@
     import Tooltip from '$lib/components/Tooltip.svelte';
     import Shortcut from '$lib/components/Shortcut.svelte';
     import {
-        Bike,
-        Footprints,
-        Waves,
-        TrainFront,
         Route,
         TriangleAlert,
         ArrowRightLeft,
@@ -25,65 +20,34 @@
     import { routingProfiles } from '$lib/components/toolbar/tools/routing/routing';
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { slide } from 'svelte/transition';
-    import { get } from 'svelte/store';
     import { getURLForLanguage } from '$lib/utils';
-    import { onDestroy, onMount } from 'svelte';
     import { settings } from '$lib/state/settings';
-    import { map } from '$lib/components/map/map';
     import { engine } from '$lib/engine';
     import { coversSegments } from '$lib/engine/selection-helpers';
-    import { newFileName } from '$lib/actions/file-actions';
-    import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
-    import { RoutingControls } from './routing-controls';
+    import RoutingController, { routeBackToStart } from './RoutingController.svelte';
+    import { getRoutingProfileIcon } from './profile-icon';
 
     let {
         minimized = $bindable(false),
         minimizable = true,
-        popup = undefined,
-        popupElement = undefined,
         class: className = '',
     }: {
         minimized?: boolean;
         minimizable?: boolean;
-        popup?: Popup;
-        popupElement?: HTMLDivElement;
         class?: string;
     } = $props();
 
     const { privateRoads, routing, routingProfile } = settings;
 
     const selection = engine.selection;
-    let routingControls: RoutingControls | undefined = undefined;
 
     // the tool works on files, routes, tracks and segments, not on waypoints
     let validSelection = $derived(coversSegments($selection));
 
-    function createFileWithPoint(e: MapMouseEvent) {
-        if ($selection.type === 'empty') {
-            // the engine selects the new file, which starts with the trackpoint: one undo step
-            engine.newFile(newFileName(), { lng: e.lngLat.lng, lat: e.lngLat.lat });
-        }
-    }
-
-    onMount(() => {
-        if ($map && popup && popupElement) {
-            routingControls = new RoutingControls(popup, popupElement);
-
-            mapCursor.notify(MapCursorState.TOOL_WITH_CROSSHAIR, true);
-            $map.on('click', createFileWithPoint);
-        }
-    });
-
-    onDestroy(() => {
-        if ($map) {
-            routingControls?.destroy();
-            routingControls = undefined;
-
-            mapCursor.notify(MapCursorState.TOOL_WITH_CROSSHAIR, false);
-            $map.off('click', createFileWithPoint);
-        }
-    });
+    let ProfileIcon = $derived(getRoutingProfileIcon($routingProfile));
 </script>
+
+<RoutingController />
 
 {#if minimizable && minimized}
     <div class="-m-1.5 -mb-2">
@@ -114,14 +78,8 @@
                 <div class="flex flex-col gap-3" in:slide>
                     <Label class="justify-between">
                         <span class="shrink-0 flex flex-row items-center gap-1">
-                            {#if $routingProfile.includes('bike') || $routingProfile.includes('motorcycle')}
-                                <Bike size="16" />
-                            {:else if $routingProfile.includes('foot')}
-                                <Footprints size="16" />
-                            {:else if $routingProfile.includes('water')}
-                                <Waves size="16" />
-                            {:else if $routingProfile.includes('railway')}
-                                <TrainFront size="16" />
+                            {#if ProfileIcon}
+                                <ProfileIcon size="16" />
                             {/if}
                             {i18n._('toolbar.routing.activity')}
                         </span>
@@ -165,13 +123,7 @@
                 variant="outline"
                 class="gap-1 text-xs px-1.5 py-1.5 h-fit"
                 disabled={!validSelection}
-                onclick={() => {
-                    // the first trackpoint of the selection
-                    const { length, lng, lat } = get(engine.statistics);
-                    if (length > 0) {
-                        routingControls?.appendAnchorWithCoordinates({ lng: lng[0], lat: lat[0] });
-                    }
-                }}
+                onclick={routeBackToStart}
             >
                 <House class="size-3" />{i18n._('toolbar.routing.route_back_to_start.button')}
             </ButtonWithTooltip>

@@ -41,6 +41,7 @@ export class MapLibreGLMap {
         maptilerKey: string,
         language: string,
         hash: boolean,
+        navigation: boolean,
         geocoder: boolean,
         geolocate: boolean
     ) {
@@ -75,11 +76,13 @@ export class MapLibreGLMap {
         });
         this.layerEventManager = new MapLayerEventManager(map);
         trackOpenSatelliteAttribution(map);
-        map.addControl(
-            new maplibregl.NavigationControl({
-                visualizePitch: true,
-            })
-        );
+        if (navigation) {
+            map.addControl(
+                new maplibregl.NavigationControl({
+                    visualizePitch: true,
+                })
+            );
+        }
         if (geocoder) {
             const geocoder = new MaplibreGeocoder(
                 {

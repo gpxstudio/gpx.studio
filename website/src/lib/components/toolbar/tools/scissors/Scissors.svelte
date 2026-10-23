@@ -1,20 +1,22 @@
 <script lang="ts">
-    import { availableSplitTypes, splitAs } from '$lib/components/toolbar/tools/scissors/scissors';
+    import {
+        availableSplitTypes,
+        splitAs,
+        validSelection,
+    } from '$lib/components/toolbar/tools/scissors/scissors';
     import Help from '$lib/components/Help.svelte';
     import { Label } from '$lib/components/ui/label/index.js';
-    import { Button } from '$lib/components/ui/button';
-    import { Slider } from '$lib/components/ui/slider';
     import * as Select from '$lib/components/ui/select';
     import { Separator } from '$lib/components/ui/separator';
-    import { map } from '$lib/components/map/map';
     import { i18n } from '$lib/i18n/i18n.svelte';
-    import { onDestroy, onMount, untrack } from 'svelte';
-    import { Crop } from '@lucide/svelte';
-    import { SplitControls } from './split-controls';
     import { getURLForLanguage } from '$lib/utils';
     import { slicedStatistics } from '$lib/state/selection-statistics';
     import { engine } from '$lib/engine';
-    import { coversSegments } from '$lib/engine/selection-helpers';
+    import CropSlider from './CropSlider.svelte';
+    import SplitController from './SplitController.svelte';
+    import { SplitControls } from './split-controls';
+    import { onDestroy, onMount, untrack } from 'svelte';
+    import { map } from '$lib/components/map/map';
 
     let props: {
         class?: string;
@@ -37,8 +39,6 @@
         }
     });
 
-    // the tool works on files, routes, tracks and segments, not on waypoints
-    let validSelection = $derived(coversSegments($selection) && $statistics.length > 0);
     // The slider does work for each of its steps every time it changes, which is too slow with
     // the thousands of trackpoints of a long track: it has a limited number of steps, which are
     // spread over the trackpoints.
@@ -102,25 +102,10 @@
     });
 </script>
 
+<SplitController />
+
 <div class="flex flex-col gap-3 w-full max-w-80 {props.class ?? ''}">
-    <div class="p-2">
-        <Slider
-            bind:value={sliderValues}
-            onValueChange={updateSlicedStatistics}
-            max={steps}
-            step={1}
-            type="multiple"
-            disabled={!validSelection}
-        />
-    </div>
-    <Button
-        variant="outline"
-        disabled={!validSelection || !$slicedStatistics}
-        onclick={() =>
-            $slicedStatistics && engine.crop($slicedStatistics.start, $slicedStatistics.end)}
-    >
-        <Crop size="16" />{i18n._('toolbar.scissors.crop')}
-    </Button>
+    <CropSlider />
     <Separator />
     <Label class="flex flex-row flex-wrap gap-3 items-center">
         <span class="shrink-0">
@@ -138,7 +123,7 @@
         </Select.Root>
     </Label>
     <Help link={getURLForLanguage(i18n.lang, '/help/toolbar/scissors')}>
-        {#if validSelection}
+        {#if $validSelection}
             {i18n._('toolbar.scissors.help')}
         {:else}
             {i18n._('toolbar.scissors.help_invalid_selection')}

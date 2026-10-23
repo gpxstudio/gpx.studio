@@ -8,12 +8,14 @@
 
     let {
         maptilerKey = PUBLIC_MAPTILER_KEY,
+        navigation = true,
         geolocate = true,
         geocoder = true,
         hash = true,
         class: className = '',
     }: {
         maptilerKey?: string;
+        navigation?: boolean;
         geolocate?: boolean;
         geocoder?: boolean;
         hash?: boolean;
@@ -43,7 +45,7 @@
             language = 'en';
         }
 
-        map.init(maptilerKey, language, hash, geocoder, geolocate);
+        map.init(maptilerKey, language, hash, navigation, geocoder, geolocate);
     });
 
     onDestroy(() => {

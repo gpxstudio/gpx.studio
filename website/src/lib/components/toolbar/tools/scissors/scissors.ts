@@ -1,6 +1,6 @@
-import { get, writable, type Writable } from 'svelte/store';
 import { engine, type Selection, type SplitType as EngineSplitType } from '$lib/engine';
 import { selectedFileIds } from '$lib/engine/selection-helpers';
+import { derived, get, writable, type Writable } from 'svelte/store';
 import { closestPointIndexIn } from '$lib/geo/closest-point';
 
 /** What a split cuts in two, the values being the ones of the engine. */
@@ -24,6 +24,14 @@ export function routeSegmentIds(selection: Selection): Set<string> {
         })
     );
 }
+
+/** Whether the tool can be used: it works on files, tracks and segments, not on waypoints. */
+export const validSelection = derived(
+    [engine.selection, engine.statistics],
+    ([selection, statistics]) =>
+        (selection.type === 'file' || selection.type === 'track' || selection.type === 'segment') &&
+        statistics.length > 0
+);
 
 /**
  * The ways the selection can be split: as files always, as routes if it has routes, as tracks or

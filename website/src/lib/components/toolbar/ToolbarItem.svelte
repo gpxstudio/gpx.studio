@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Button } from '$lib/components/ui/button';
     import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-    import { currentTool, Tool } from '$lib/components/toolbar/tools';
+    import { currentTool, toggleTool, Tool } from '$lib/components/toolbar/tools';
     import type { Snippet } from 'svelte';
 
     let {
@@ -13,14 +13,6 @@
         label: string;
         children: Snippet;
     } = $props();
-
-    function toggleTool() {
-        if ($currentTool === itemTool) {
-            $currentTool = null;
-        } else {
-            $currentTool = itemTool;
-        }
-    }
 </script>
 
 <Tooltip.Provider>
@@ -31,7 +23,7 @@
                     {...props}
                     variant="ghost"
                     class="size-[24px] {$currentTool === itemTool ? 'bg-accent' : ''}"
-                    onclick={toggleTool}
+                    onclick={() => toggleTool(itemTool)}
                     aria-label={label}
                 >
                     {@render children()}
