@@ -70,7 +70,7 @@
                         {#if $selection.type === 'empty'}
                             <DropdownMenu.Item onclick={createFile}>
                                 <Plus size="16" />
-                                {i18n._('menu.new')}
+                                {i18n._('menu.new_file')}
                             </DropdownMenu.Item>
                             <DropdownMenu.Item onclick={openFiles}>
                                 <FolderOpen size="16" />
