@@ -280,6 +280,28 @@ export const basemaps: { [key: string]: string | StyleSpecification } = {
             },
         ],
     },
+    denmarkTopo: {
+        version: 8,
+        sources: {
+            denmarkTopo: {
+                type: 'raster',
+                tiles: [
+                    'https://wms.datafordeler.dk/DKtopokort/dtk_25/1.0.0/WMS?apikey=pDSRuC5YLFT3jHf4XbaWDGSa9Td4TfYiGiB7YfhCKikJhZE6xibJAlaNp1KpDAzHdDss9DSKdq3nNoT2UFU3cmecaLrcRNTOc&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=dtk25&STYLES=&FORMAT=image/png&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256',
+                ],
+                tileSize: 256,
+                maxzoom: 18,
+                attribution:
+                    '&copy; <a href="https://klimadatastyrelsen.dk/" target="_blank">Klimadatastyrelsen</a>',
+            },
+        },
+        layers: [
+            {
+                id: 'denmarkTopo',
+                type: 'raster',
+                source: 'denmarkTopo',
+            },
+        ],
+    },
     finlandTopo: {
         version: 8,
         sources: {
@@ -822,6 +844,9 @@ export const basemapTree: LayerTreeType = {
             bulgaria: {
                 bgMountains: true,
             },
+            denmark: {
+                denmarkTopo: true,
+            },
             finland: {
                 finlandTopo: true,
             },
@@ -1049,6 +1074,9 @@ export const defaultBasemapTree: LayerTreeType = {
             },
             bulgaria: {
                 bgMountains: false,
+            },
+            denmark: {
+                denmarkTopo: false,
             },
             finland: {
                 finlandTopo: false,
