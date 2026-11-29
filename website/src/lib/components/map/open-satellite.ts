@@ -15,8 +15,6 @@ type ImagerySource = {
     /** Key of the coverage in satellite-coverage.json */
     id: string;
     url: TileUrl;
-    /** Below it, a tile spans too many sources and the fallback is used. */
-    minzoom: number;
     /** Above it, the tile of this zoom level is scaled up. */
     maxzoom: number;
 };
@@ -26,6 +24,16 @@ const xyz =
     (z, x, y) =>
         template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
 
+const ignOrthophotos = xyz(
+    'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}'
+);
+
+/**
+ * Up to zoom 12, IGN's orthophotos cover the whole world with a mosaic of satellite images: all
+ * tiles come from it there, and the national sources and the commercial fallback only above.
+ */
+const world: ImagerySource = { id: 'world', url: ignOrthophotos, maxzoom: 12 };
+
 /** In order of priority, the first one covering a point is used. */
 const sources: ImagerySource[] = [
     {
@@ -33,15 +41,11 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg'
         ),
-        minzoom: 8,
         maxzoom: 20,
     },
     {
         id: 'fr',
-        url: xyz(
-            'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILECOL={x}&TILEROW={y}'
-        ),
-        minzoom: 8,
+        url: ignOrthophotos,
         maxzoom: 19,
     },
     {
@@ -49,7 +53,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://www.ign.es/wmts/pnoa-ma?layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -57,7 +60,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -65,7 +67,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -73,7 +74,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://wmts1.geoportail.lu/opendata/wmts/ortho_latest/GLOBAL_WEBMERCATOR_4_V3/{z}/{x}/{y}.jpeg'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -81,7 +81,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -89,7 +88,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://wmts.ngi.be/inspire/ortho/1.0.0/orthoimage_coverage/default/3857/latest/{z}/{y}/{x}.png'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
     {
@@ -97,7 +95,6 @@ const sources: ImagerySource[] = [
         url: xyz(
             'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}'
         ),
-        minzoom: 8,
         maxzoom: 19,
     },
 ];
@@ -357,12 +354,12 @@ export async function planTile(
     x: number,
     y: number
 ): Promise<{ parts: TilePart[]; fallback: boolean }> {
+    if (z <= world.maxzoom) return { parts: [], fallback: true };
     const n = 2 ** z;
     const rect: Rect = [x / n, y / n, (x + 1) / n, (y + 1) / n];
     const coverageBySource = await getCoverages();
     const parts: TilePart[] = [];
     for (const source of sources) {
-        if (z < source.minzoom) continue;
         const relation = relate(coverageBySource.get(source.id)!, rect);
         if (relation.relation === 'full') {
             return { parts: [{ ...relation, source }], fallback: false };
@@ -377,8 +374,7 @@ export function maptilerSource(maptilerKey: string): ImagerySource {
     return {
         id: 'fallback',
         url: xyz(`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${maptilerKey}`),
-        minzoom: 0,
-        maxzoom: 20,
+        maxzoom: 18,
     };
 }
 
@@ -386,9 +382,10 @@ export async function loadTile(
     z: number,
     x: number,
     y: number,
-    fallback: ImagerySource,
+    commercialFallback: ImagerySource,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
+    const fallback = z <= world.maxzoom ? world : commercialFallback;
     const plan = await planTile(z, x, y);
     const { parts } = plan;
 
