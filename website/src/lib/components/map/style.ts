@@ -16,6 +16,12 @@ import {
 } from '$lib/data/layers';
 import { getLayers, getOpacityPaint, prefixStyle } from '$lib/components/map/layer-control/utils';
 import { i18n } from '$lib/i18n/i18n.svelte';
+import {
+    OPEN_SATELLITE_FALLBACK_PROTOCOL,
+    OPEN_SATELLITE_PROTOCOL,
+    openSatelliteAttribution,
+    openSatelliteFallbackAttribution,
+} from '$lib/components/map/open-satellite';
 
 const { currentBasemap, currentOverlays, customLayers, opacities, terrainSource, distanceUnits } =
     settings;
@@ -122,6 +128,18 @@ export class StyleManager {
                     src.url.includes(maptilerKeyPlaceHolder)
                 ) {
                     src.url = src.url.replace(maptilerKeyPlaceHolder, this._maptilerKey);
+                }
+                if (src && typeof src === 'object' && 'tiles' in src) {
+                    // the credits of the open satellite imagery, kept with its code
+                    if (src.tiles?.some((url) => url.startsWith(`${OPEN_SATELLITE_PROTOCOL}://`))) {
+                        src.attribution = openSatelliteAttribution;
+                    } else if (
+                        src.tiles?.some((url) =>
+                            url.startsWith(`${OPEN_SATELLITE_FALLBACK_PROTOCOL}://`)
+                        )
+                    ) {
+                        src.attribution = openSatelliteFallbackAttribution;
+                    }
                 }
             }
         } catch (e) {

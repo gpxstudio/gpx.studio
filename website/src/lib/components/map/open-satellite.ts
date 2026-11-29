@@ -3,10 +3,13 @@ import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 
 /**
- * A satellite basemap made of the open imagery of national mapping agencies, drawn through a
- * custom protocol: each tile is taken from the agency whose country covers it, the tiles on a
- * border are put together on a canvas clipped to the border of each country, and only the parts
- * no open source covers are taken from the commercial fallback.
+ * A satellite basemap made of the open imagery of national mapping agencies, in two layers drawn
+ * through custom protocols:
+ * - above, the open imagery: each tile is taken from the agency whose country covers it, the
+ *   tiles on a border are put together on a canvas clipped to the border of each country, and
+ *   the rest is transparent;
+ * - below, the commercial fallback, whose tiles are only fetched where the open imagery leaves
+ *   something to see.
  */
 
 export const OPEN_SATELLITE_PROTOCOL = 'opensat';
@@ -111,7 +114,6 @@ export const openSatelliteAttribution = [
     '<a href="https://cuzk.gov.cz/" target="_blank">ČÚZK</a>',
     '<a href="https://www.ngi.be/" target="_blank">NGI/IGN</a>',
     '<a href="https://www.geoportal.gov.pl/" target="_blank">GUGiK</a>',
-    '<a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a>',
 ].join(', ');
 
 // Countries, from the tileset of their polygons, built from the borders of OpenStreetMap
@@ -351,53 +353,39 @@ export async function planTile(
     };
 }
 
-export function maptilerSource(maptilerKey: string): ImagerySource {
-    return {
-        id: 'fallback',
-        url: xyz(`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${maptilerKey}`),
-        maxzoom: 18,
-    };
+function transparentTile() {
+    const canvas = new OffscreenCanvas(1, 1);
+    // without a context, the canvas cannot give its image
+    canvas.getContext('2d');
+    return canvas.transferToImageBitmap();
 }
 
+/**
+ * The tile of the layer of the open imagery: up to zoom 12, the imagery of the whole world, and
+ * above, the imagery of each country clipped to its border, transparent where there is none.
+ */
 export async function loadTile(
     z: number,
     x: number,
     y: number,
-    commercialFallback: ImagerySource,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
-    const fallback = z <= world.maxzoom ? world : commercialFallback;
-    const plan = await planTile(z, x, y);
-    const { parts } = plan;
+    if (z <= world.maxzoom) {
+        return (await fetchBytes(world.url(z, x, y), signal)) ?? transparentTile();
+    }
+    const { parts } = await planTile(z, x, y);
+    if (parts.length === 0) return transparentTile();
 
     // a single tile as it is, without drawing it again
-    const single =
-        parts.length === 0
-            ? fallback
-            : parts.length === 1 && !plan.fallback && parts[0].relation === 'full'
-              ? parts[0].source
-              : null;
-    if (single && z <= single.maxzoom) {
-        const bytes = await fetchBytes(single.url(z, x, y), signal);
-        if (bytes) return bytes;
-        if (single === fallback) throw new Error(`No imagery for tile ${z}/${x}/${y}`);
+    if (parts.length === 1 && parts[0].relation === 'full' && z <= parts[0].source.maxzoom) {
+        return (await fetchBytes(parts[0].source.url(z, x, y), signal)) ?? transparentTile();
     }
 
     const images = await Promise.all(
         parts.map((p) => fetchImage(p.source.url, p.source.maxzoom, z, x, y, signal))
     );
-    const fallbackImage =
-        plan.fallback || images.some((image) => image === null)
-            ? await fetchImage(fallback.url, fallback.maxzoom, z, x, y, signal)
-            : null;
-
     const canvas = new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
     const context = canvas.getContext('2d')!;
-    if (fallbackImage) {
-        const { image, sx, sy, size } = fallbackImage;
-        context.drawImage(image, sx, sy, size, size, 0, 0, TILE_SIZE, TILE_SIZE);
-        image.close();
-    }
     parts.forEach((p, i) => {
         const result = images[i];
         if (!result) return;
@@ -411,12 +399,58 @@ export async function loadTile(
     return canvas.transferToImageBitmap();
 }
 
+// The commercial fallback, in its own layer below, with its tiles of 512 pixels as they are
+
+export const OPEN_SATELLITE_FALLBACK_PROTOCOL = 'opensat-fallback';
+
+export const openSatelliteFallbackAttribution =
+    '<a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a>';
+
+/**
+ * Whether the tile of 512 pixels of the fallback is seen somewhere: whether one of the four
+ * tiles of 256 pixels of the open imagery that it covers, one zoom level above, needs it.
+ */
+export async function fallbackNeeded(
+    z: number,
+    x: number,
+    y: number,
+    tiles: CountryTiles = fetchCountryTile
+): Promise<boolean> {
+    const plans = await Promise.all(
+        [0, 1, 2, 3].map((i) => planTile(z + 1, 2 * x + (i % 2), 2 * y + (i >> 1), tiles))
+    );
+    return plans.some((plan) => plan.fallback && z + 1 > world.maxzoom);
+}
+
+export async function loadFallbackTile(
+    z: number,
+    x: number,
+    y: number,
+    maptilerKey: string,
+    signal: AbortSignal
+): Promise<ArrayBuffer | ImageBitmap> {
+    if (!(await fallbackNeeded(z, x, y))) return transparentTile();
+    const url = `https://api.maptiler.com/tiles/satellite-v2/${z}/${x}/${y}.jpg?key=${maptilerKey}`;
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`No imagery for tile ${z}/${x}/${y}: ${response.status}`);
+    return await response.arrayBuffer();
+}
+
+function tileOf(url: string) {
+    const match = url.match(/(\d+)\/(\d+)\/(\d+)$/);
+    if (!match) throw new Error(`Invalid tile URL: ${url}`);
+    return match.slice(1).map(Number) as [number, number, number];
+}
+
 export function registerOpenSatelliteProtocol(maptilerKey: string) {
-    const fallback = maptilerSource(maptilerKey);
     maplibregl.addProtocol(OPEN_SATELLITE_PROTOCOL, async (params, abortController) => {
-        const match = params.url.match(/(\d+)\/(\d+)\/(\d+)$/);
-        if (!match) throw new Error(`Invalid tile URL: ${params.url}`);
-        const [z, x, y] = match.slice(1).map(Number);
-        return { data: await loadTile(z, x, y, fallback, abortController.signal) };
+        const [z, x, y] = tileOf(params.url);
+        return { data: await loadTile(z, x, y, abortController.signal) };
+    });
+    maplibregl.addProtocol(OPEN_SATELLITE_FALLBACK_PROTOCOL, async (params, abortController) => {
+        const [z, x, y] = tileOf(params.url);
+        return {
+            data: await loadFallbackTile(z, x, y, maptilerKey, abortController.signal),
+        };
     });
 }
