@@ -262,7 +262,7 @@ export class StyleManager {
     async get(styleInfo: StyleSpecification | string): Promise<StyleSpecification> {
         if (typeof styleInfo === 'string') {
             const styleUrl = styleInfo as string;
-            const response = await fetch(styleUrl, { cache: 'force-cache' });
+            const response = await fetch(styleUrl);
             if (!response.ok) {
                 throw new Error(`HTTP error fetching style "${styleInfo}": ${response.status}`);
             }
