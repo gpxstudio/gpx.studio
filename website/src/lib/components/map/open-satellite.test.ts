@@ -105,6 +105,24 @@ describe('planTile', () => {
         assert.deepEqual(asked, []);
     });
 
+    it('takes New Zealand from its agency, on both sides of the 180th meridian', async () => {
+        const { tiles } = savedTiles();
+        // New Plymouth, inland and on the coast, with the fallback at sea
+        assert.deepEqual(await plan(tile(174.07, -39.08, 15), tiles), {
+            parts: ['NZ:full'],
+            fallback: false,
+        });
+        assert.deepEqual(await plan(tile(174.07, -39.055, 15), tiles), {
+            parts: ['NZ:partial'],
+            fallback: true,
+        });
+        // the Chatham Islands
+        assert.deepEqual(await plan(tile(-176.5, -43.95, 13), tiles), {
+            parts: ['NZ:full'],
+            fallback: false,
+        });
+    });
+
     it('asks for a tile of the countries once for all the tiles of imagery inside it', async () => {
         const { asked, tiles } = savedTiles();
         // around Lausanne, which no other test asks for

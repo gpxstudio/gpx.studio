@@ -138,6 +138,13 @@ const sources: ImagerySource[] = [
         ),
         maxzoom: 20,
     },
+    {
+        id: 'NZ',
+        url: xyz(
+            'https://basemaps.linz.govt.nz/v1/tiles/aerial/WebMercatorQuad/{z}/{x}/{y}.webp?api=d01fbtg0ar23gctac5m0jgyy2ds'
+        ),
+        maxzoom: 20,
+    },
 ];
 
 export const openSatelliteAttribution = [
@@ -152,6 +159,7 @@ export const openSatelliteAttribution = [
     '<a href="https://www.geoportal.gov.pl/" target="_blank">GUGiK</a>',
     '<a href="https://www.dgterritorio.gov.pt/" target="_blank">DGT</a>',
     'GeoDanmark © <a href="https://klimadatastyrelsen.dk/" target="_blank">Klimadatastyrelsen</a>',
+    '© <a href="https://www.linz.govt.nz/linz-copyright" target="_blank">LINZ CC BY 4.0</a> © <a href="https://www.linz.govt.nz/data/linz-data/linz-basemaps/data-attribution" target="_blank">Imagery Basemap contributors</a>',
 ].join(', ');
 
 // Countries, from the tileset of their polygons, built from the borders of OpenStreetMap
