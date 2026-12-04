@@ -10,7 +10,10 @@ import { settings } from '$lib/state/settings';
 import { tick } from 'svelte';
 import { ANCHOR_LAYER_KEY, StyleManager } from '$lib/components/map/style';
 import { MapLayerEventManager } from '$lib/components/map/map-layer-event-manager';
-import { registerOpenSatelliteProtocol } from '$lib/components/map/open-satellite';
+import {
+    registerOpenSatelliteProtocol,
+    trackOpenSatelliteAttribution,
+} from '$lib/components/map/open-satellite';
 
 const { treeFileView, elevationProfile, bottomPanelSize, rightPanelSize, distanceUnits } = settings;
 
@@ -71,6 +74,7 @@ export class MapLibreGLMap {
             maxPitch: 90,
         });
         this.layerEventManager = new MapLayerEventManager(map);
+        trackOpenSatelliteAttribution(map);
         map.addControl(
             new maplibregl.NavigationControl({
                 visualizePitch: true,
