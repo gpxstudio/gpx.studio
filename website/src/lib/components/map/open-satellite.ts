@@ -293,6 +293,14 @@ const sources: ImagerySource[] = [
         minzoom: 14,
         maxzoom: 19,
     },
+    {
+        id: 'ZA',
+        attribution:
+            'State Copyright © <a href="https://ngi.dlrrd.gov.za/" target="_blank">Chief Directorate: National Geo-spatial Information</a>',
+        // from the server of OpenStreetMap in South Africa
+        url: xyz('https://aerial.openstreetmap.org.za/ngi-aerial/{z}/{x}/{y}.jpg'),
+        maxzoom: 19,
+    },
     // Germany, by state: Baden-Württemberg is left to the fallback, its services often give blank
     // tiles
     {

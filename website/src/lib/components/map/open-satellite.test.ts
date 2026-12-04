@@ -288,6 +288,24 @@ describe('planTile', () => {
         });
     });
 
+    it('takes South Africa from its agency, without Lesotho', async () => {
+        const { tiles } = savedTiles();
+        // Cape Town, and its coast with the fallback at sea
+        assert.deepEqual(await plan(tile(18.425, -33.93, 16), tiles), {
+            parts: ['ZA:full'],
+            fallback: false,
+        });
+        assert.deepEqual(await plan(tile(18.38, -33.915, 14), tiles), {
+            parts: ['ZA:partial'],
+            fallback: true,
+        });
+        // Maseru, in Lesotho, at the border
+        assert.deepEqual(await plan(tile(27.48, -29.31, 16), tiles), {
+            parts: [],
+            fallback: true,
+        });
+    });
+
     it('takes the states of the United States with the same imagery as one', async () => {
         const { tiles } = savedTiles();
         // Kansas City, in Kansas and Missouri, both from the NAIP
