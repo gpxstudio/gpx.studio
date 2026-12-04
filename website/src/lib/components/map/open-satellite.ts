@@ -17,13 +17,15 @@ const OPEN_SATELLITE_PROTOCOL = 'opensat';
 type TileUrl = (z: number, x: number, y: number) => string;
 
 type ImagerySource = {
-    /** ISO code of the country, or of its state, in the tileset of the countries */
+    /** ISO code of the country, or of its part, in the tileset of the countries */
     id: string;
     /** Its credit, shown while its imagery is in view. */
     attribution: string;
     url: TileUrl;
     /** Above it, the tile of this zoom level is scaled up. */
     maxzoom: number;
+    /** Below it, the tiles of this zoom level are put together. */
+    minzoom?: number;
     /**
      * Its server only answers pages on https: elsewhere, such as in the desktop app, the country
      * is left to the fallback.
@@ -93,22 +95,63 @@ const naipStates = [
     'UT', 'VT', 'WI', 'WV', 'WY',
 ];
 
+/**
+ * For the states missing from it, the NAIP from the Forest Service and GeoPlatform, which is
+ * slower.
+ */
+const naipPlus = arcgis(
+    'https://imagery.geoplatform.gov/iipp/rest/services/NAIP/NAIP_plus/ImageServer'
+);
+const naipPlusStates = ['AZ', 'CO', 'DE', 'HI', 'WA'];
+
+/**
+ * The regions of Italy, San Marino and the Vatican, by the year of their imagery from AGEA: each
+ * is covered by a single one.
+ */
+// prettier-ignore
+const ageaRegions = {
+    // Liguria, Tuscany, Marche, Abruzzo, Puglia, Sicily and Sardinia
+    2022: ['IT-42', 'IT-52', 'IT-57', 'IT-65', 'IT-75', 'IT-82', 'IT-88'],
+    // Trentino-South Tyrol, Friuli-Venezia Giulia, Emilia-Romagna, Umbria, Lazio, Campania and
+    // Basilicata
+    2023: ['IT-32', 'IT-36', 'IT-45', 'IT-55', 'IT-62', 'IT-72', 'IT-77', 'SM', 'VA'],
+    // Piedmont, Aosta Valley, Lombardy, Veneto, Molise and Calabria
+    2024: ['IT-21', 'IT-23', 'IT-25', 'IT-34', 'IT-67', 'IT-78'],
+};
+
+const agea = Object.entries(ageaRegions).flatMap(([year, regions]): ImagerySource[] => {
+    const url = xyz(
+        `https://geoportale.agea.gov.it/image/rest/services/AgEA/Ortofoto_AgEA_${year}/ImageServer/tile/{z}/{y}/{x}`
+    );
+    return regions.map((id) => ({
+        id,
+        attribution:
+            '© <a href="https://geoportale.agea.gov.it/legal-notes" target="_blank">AGEA CC BY 4.0</a>',
+        url,
+        // the images of Basilicata stop at zoom 16
+        maxzoom: id === 'IT-77' ? 16 : 18,
+    }));
+});
+
+const swissimage = xyz(
+    'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg'
+);
+
 /** In order of priority, the first one covering a point is used. */
 const sources: ImagerySource[] = [
-    {
-        id: 'CH',
+    // Liechtenstein is in the imagery of Switzerland
+    ...['CH', 'LI'].map((id) => ({
+        id,
         attribution: '<a href="https://www.swisstopo.admin.ch/" target="_blank">swisstopo</a>',
-        url: xyz(
-            'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg'
-        ),
+        url: swissimage,
         maxzoom: 20,
-    },
-    {
-        id: 'FR',
+    })),
+    ...['FR', 'MC'].map((id) => ({
+        id,
         attribution: ignAttribution,
         url: ignOrthophotos,
         maxzoom: 19,
-    },
+    })),
     {
         id: 'ES',
         attribution: 'PNOA © <a href="https://www.ign.es/" target="_blank">IGN España</a>',
@@ -166,7 +209,7 @@ const sources: ImagerySource[] = [
         maxzoom: 19,
     },
     {
-        // mainland Portugal only, as in the tileset of the countries
+        // mainland Portugal only, without its islands
         id: 'PT',
         attribution: '<a href="https://www.dgterritorio.gov.pt/" target="_blank">DGT</a>',
         url: wms(
@@ -177,6 +220,17 @@ const sources: ImagerySource[] = [
         maxzoom: 19,
     },
     {
+        // Madeira
+        id: 'PT-30',
+        attribution:
+            '<a href="https://irig.madeira.gov.pt/" target="_blank">DROTE, iRIG-Madeira</a>',
+        url: wms(
+            'https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_orto_mosaico?LAYERS=Ortos&FORMAT=image/jpeg'
+        ),
+        maxzoom: 20,
+    },
+    ...agea,
+    {
         id: 'DK',
         attribution:
             'GeoDanmark © <a href="https://klimadatastyrelsen.dk/" target="_blank">Klimadatastyrelsen</a>',
@@ -186,6 +240,33 @@ const sources: ImagerySource[] = [
         maxzoom: 20,
     },
     {
+        id: 'SI',
+        attribution:
+            '<a href="https://www.e-prostor.gov.si/" target="_blank">Geodetska uprava Republike Slovenije</a>',
+        url: wms(
+            'https://ipi.eprostor.gov.si/wms-si-gurs-dts/ows?LAYERS=SI.GURS.ZPDZ:DOF025_3857&FORMAT=image/jpeg'
+        ),
+        maxzoom: 19,
+    },
+    {
+        id: 'SK',
+        attribution: '© <a href="https://www.geoportal.sk/" target="_blank">GKÚ, NLC</a>',
+        url: wms(
+            'https://zbgisws.skgeodesy.sk/zbgis_ortofoto_wms/service.svc/get?LAYERS=1&FORMAT=image/jpeg'
+        ),
+        maxzoom: 19,
+        httpsOnly: true,
+    },
+    {
+        id: 'EE',
+        attribution:
+            '<a href="https://geoportaal.maaamet.ee/" target="_blank">Republic of Estonia Land and Spatial Development Board</a>',
+        // its rows are counted from the south
+        url: (z, x, y) =>
+            `https://tiles.maaamet.ee/tm/tms/1.0.0/foto@GMC/${z}/${x}/${2 ** z - 1 - y}.png`,
+        maxzoom: 18,
+    },
+    {
         id: 'NZ',
         attribution:
             '© <a href="https://www.linz.govt.nz/linz-copyright" target="_blank">LINZ CC BY 4.0</a> © <a href="https://www.linz.govt.nz/data/linz-data/linz-basemaps/data-attribution" target="_blank">Imagery Basemap contributors</a>',
@@ -193,6 +274,24 @@ const sources: ImagerySource[] = [
             'https://basemaps.linz.govt.nz/v1/tiles/aerial/WebMercatorQuad/{z}/{x}/{y}.webp?api=d01fbtg0ar23gctac5m0jgyy2ds'
         ),
         maxzoom: 20,
+    },
+    {
+        id: 'JP',
+        attribution:
+            '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
+        url: xyz('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'),
+        // satellite images below
+        minzoom: 14,
+        maxzoom: 18,
+    },
+    {
+        id: 'TW',
+        attribution:
+            '© <a href="https://maps.nlsc.gov.tw/" target="_blank">內政部國土測繪中心 (NLSC)</a>',
+        url: xyz('https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}'),
+        // satellite images with clouds below
+        minzoom: 14,
+        maxzoom: 19,
     },
     // Germany, by state: Baden-Württemberg is left to the fallback, its services often give blank
     // tiles
@@ -323,13 +422,12 @@ const sources: ImagerySource[] = [
         ),
         maxzoom: 19,
     },
-    // The United States, by state: Alaska, Arizona, Colorado, Delaware, Hawaii and Washington are
-    // left to the fallback. The NAIP has none of Maryland and the District of Columbia, and blurred
-    // images of Oregon and Virginia.
-    ...naipStates.map((state) => ({
+    // The United States, by state: Alaska is left to the fallback. The USDA's server has none of
+    // Maryland and the District of Columbia, and blurred images of Oregon and Virginia.
+    ...[...naipStates, ...naipPlusStates].map((state) => ({
         id: `US-${state}`,
         attribution: '<a href="https://naip-usdaonline.hub.arcgis.com/" target="_blank">USDA</a>',
-        url: naip,
+        url: naipPlusStates.includes(state) ? naipPlus : naip,
         maxzoom: 18,
         holes: true,
     })),
@@ -509,7 +607,12 @@ function countriesInTile(
         const area = rings.reduce((sum, ring) => sum + signedArea(ring), 0);
         // less than a pixel: a polygon of the tile of the countries outside this one
         if (area < 1) continue;
-        const same = countries.find((country) => country.source.url === source.url);
+        const same = countries.find(
+            (country) =>
+                country.source.url === source.url &&
+                // Basilicata has the imagery of its neighbours, but not as close
+                Math.min(country.source.maxzoom, z) === Math.min(source.maxzoom, z)
+        );
         if (same) {
             same.rings.push(...rings);
             same.area += area;
@@ -567,17 +670,57 @@ function isPng(bytes: ArrayBuffer) {
     return new Uint8Array(bytes, 0, 1)[0] === 0x89;
 }
 
-/** The image of the tile, or of the part of its ancestor at the max zoom of the source. */
+/**
+ * The image of the tile, or of the part of its ancestor at the max zoom of the source, or of its
+ * descendants at the min zoom.
+ */
 async function fetchImage(
-    { url, maxzoom, holes }: Pick<ImagerySource, 'url' | 'maxzoom' | 'holes'>,
+    source: Omit<ImagerySource, 'id' | 'attribution'>,
     z: number,
     x: number,
     y: number,
     signal: AbortSignal
 ): Promise<TileImage | null> {
+    const { url, maxzoom, minzoom = 0, holes } = source;
+    if (z < minzoom) return fetchDescendants(source, minzoom - z, z, x, y, signal);
     const d = Math.max(0, z - maxzoom);
     const bytes = await fetchBytes(url(z - d, x >> d, y >> d), signal);
     return bytes && decodeImage(bytes, d, x, y, !!holes && isPng(bytes));
+}
+
+/** The tiles `d` zoom levels above that cover the tile, put together, with holes for those missing. */
+async function fetchDescendants(
+    source: Omit<ImagerySource, 'id' | 'attribution'>,
+    d: number,
+    z: number,
+    x: number,
+    y: number,
+    signal: AbortSignal
+): Promise<TileImage | null> {
+    const n = 2 ** d;
+    const tiles = await Promise.all(
+        Array.from({ length: n * n }, (_, i) =>
+            fetchImage(source, z + d, x * n + (i % n), y * n + Math.floor(i / n), signal)
+        )
+    );
+    if (tiles.every((tile) => !tile)) return null;
+    const canvas = new OffscreenCanvas(TILE_SIZE * n, TILE_SIZE * n);
+    const context = canvas.getContext('2d')!;
+    tiles.forEach((tile, i) => {
+        if (!tile) return;
+        context.save();
+        context.translate((i % n) * TILE_SIZE, Math.floor(i / n) * TILE_SIZE);
+        drawImage(context, tile);
+        context.restore();
+        tile.image.close();
+    });
+    return {
+        image: canvas.transferToImageBitmap(),
+        sx: 0,
+        sy: 0,
+        size: canvas.width,
+        holes: tiles.some((tile) => !tile || tile.holes),
+    };
 }
 
 async function decodeImage(
@@ -677,7 +820,8 @@ export async function loadTile(
 
     let images: (TileImage | null)[];
     const { source, relation } = parts[0];
-    if (parts.length === 1 && relation === 'full' && z <= source.maxzoom) {
+    const ownTile = z >= (source.minzoom ?? 0) && z <= source.maxzoom;
+    if (parts.length === 1 && relation === 'full' && ownTile) {
         const bytes = await fetchBytes(source.url(z, x, y), signal);
         const holes = !!bytes && !!source.holes && isPng(bytes);
         // a single tile as it is, without drawing it again
