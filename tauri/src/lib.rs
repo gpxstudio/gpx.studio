@@ -237,5 +237,6 @@ pub fn register_commands<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri
         // the system
         system::open_url,
         system::reveal_path,
+        system::fetch_image,
     ])
 }

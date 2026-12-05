@@ -36,6 +36,10 @@ tauri-plugin-dialog = "2.8.2"
 tauri-plugin-single-instance = "2.5.3"
 tauri-plugin-opener = "2"
 trash = "5"
+# the tiles of the servers that refuse the origin of the window (see `commands::system::fetch_image`),
+# with the same client and TLS as the updater
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-process = "2.4.0"

@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
+import { inDesktopApp } from '$lib/engine/backend';
 
 /**
  * A satellite basemap made of the open imagery of national mapping agencies, in two layers drawn
@@ -27,8 +28,9 @@ type ImagerySource = {
     /** Below it, the tiles of this zoom level are put together. */
     minzoom?: number;
     /**
-     * Its server only answers pages on https: elsewhere, such as in the desktop app, the country
-     * is left to the fallback.
+     * Its server only answers pages on https: in the desktop app, whose page is on
+     * `tauri://localhost`, its tiles are fetched by the app's process; elsewhere, such as in
+     * development on http, the country is left to the fallback.
      */
     httpsOnly?: boolean;
     /** Its images are in PNG, with transparency, where part of them is missing. */
@@ -492,8 +494,12 @@ const COUNTRIES_URL = xyz('https://tiles.gpx.studio/satellite-countries/{z}/{x}/
 const COUNTRIES_ZOOM = 12;
 
 const onHttps = typeof location === 'undefined' || location.protocol === 'https:';
+/** In the desktop app, the tiles of the sources that are `httpsOnly` are fetched by its process. */
+const desktop = inDesktopApp();
 const sourceByCountry = new Map(
-    sources.filter((source) => onHttps || !source.httpsOnly).map((source) => [source.id, source])
+    sources
+        .filter((source) => onHttps || desktop || !source.httpsOnly)
+        .map((source) => [source.id, source])
 );
 
 /** The tiles of the countries, from their tileset: null where there is none. */
@@ -633,13 +639,31 @@ function countriesInTile(
 
 // Imagery
 
-async function fetchBytes(url: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
+/** The image, as the process of the desktop app fetches it: empty when it is not an image. */
+async function fetchInDesktopApp(url: string, signal: AbortSignal): Promise<ArrayBuffer | null> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const bytes = await invoke<ArrayBuffer>('fetch_image', { url });
+    signal.throwIfAborted();
+    return bytes.byteLength > 0 ? bytes : null;
+}
+
+async function fetchBytes(
+    url: string,
+    signal: AbortSignal,
+    httpsOnly = false
+): Promise<ArrayBuffer | null> {
     try {
-        const response = await fetch(url, { signal });
-        if (!response.ok) return null;
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!contentType.startsWith('image/')) return null;
-        const bytes = await response.arrayBuffer();
+        let bytes: ArrayBuffer | null;
+        if (httpsOnly && desktop) {
+            bytes = await fetchInDesktopApp(url, signal);
+        } else {
+            const response = await fetch(url, { signal });
+            if (!response.ok) return null;
+            const contentType = response.headers.get('content-type') ?? '';
+            if (!contentType.startsWith('image/')) return null;
+            bytes = await response.arrayBuffer();
+        }
+        if (!bytes) return null;
         return (await isBlank(bytes)) ? null : bytes;
     } catch (e) {
         if (signal.aborted) throw e;
@@ -689,10 +713,10 @@ async function fetchImage(
     y: number,
     signal: AbortSignal
 ): Promise<TileImage | null> {
-    const { url, maxzoom, minzoom = 0, holes } = source;
+    const { url, maxzoom, minzoom = 0, holes, httpsOnly } = source;
     if (z < minzoom) return fetchDescendants(source, minzoom - z, z, x, y, signal);
     const d = Math.max(0, z - maxzoom);
-    const bytes = await fetchBytes(url(z - d, x >> d, y >> d), signal);
+    const bytes = await fetchBytes(url(z - d, x >> d, y >> d), signal, httpsOnly);
     return bytes && decodeImage(bytes, d, x, y, !!holes && isPng(bytes));
 }
 
@@ -830,7 +854,7 @@ export async function loadTile(
     const { source, relation } = parts[0];
     const ownTile = z >= (source.minzoom ?? 0) && z <= source.maxzoom;
     if (parts.length === 1 && relation === 'full' && ownTile) {
-        const bytes = await fetchBytes(source.url(z, x, y), signal);
+        const bytes = await fetchBytes(source.url(z, x, y), signal, source.httpsOnly);
         const holes = !!bytes && !!source.holes && isPng(bytes);
         // a single tile as it is, without drawing it again
         if (bytes && !holes) return bytes;
