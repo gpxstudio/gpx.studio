@@ -3,3 +3,11 @@ members = ["gpx-rs", "wasm", "tauri"]
 # `cargo test` at the root only tests the engine: the others need their own tooling
 default-members = ["gpx-rs"]
 resolver = "3"
+
+# smaller binaries for the desktop app (and the wasm engine): no symbols, whole-program optimization,
+# still optimized for speed (the default `opt-level = 3`).
+# no `panic = "abort"`: a panic in a command would close the app, and lose what is not saved
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
