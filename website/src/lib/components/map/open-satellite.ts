@@ -7,10 +7,14 @@ import { inDesktopApp } from '$lib/engine/backend';
  * A satellite basemap made of the open imagery of national mapping agencies, in two layers drawn
  * through custom protocols:
  * - above, the open imagery: each tile is taken from the agency whose country covers it, the
- *   tiles on a border are put together on a canvas clipped to the border of each country, and
- *   the rest is transparent;
+ *   tiles on a border are put together on a canvas clipped to the border of each country, the
+ *   sea is taken from the agency whose waters it is in, up to `COAST_REACH` from its land, and
+ *   from IGN's imagery of the whole world, scaled up from zoom 12, elsewhere, and the rest is
+ *   transparent;
  * - below, the commercial fallback, whose tiles are only fetched where the open imagery leaves
- *   something to see.
+ *   land to see.
+ * In the desktop app, there is no commercial fallback: IGN's imagery of the whole world fills all
+ * that the countries leave, on land too.
  */
 
 const OPEN_SATELLITE_PROTOCOL = 'opensat';
@@ -502,46 +506,81 @@ const sourceByCountry = new Map(
         .map((source) => [source.id, source])
 );
 
-/** The tiles of the countries, from their tileset: null where there is none. */
+/**
+ * The tiles of the countries and of the land, from their tileset: null where there is none, at
+ * sea. They are rejected when the tileset cannot be reached.
+ */
 export type CountryTiles = (z: number, x: number, y: number) => Promise<ArrayBuffer | null>;
 
 async function fetchCountryTile(z: number, x: number, y: number): Promise<ArrayBuffer | null> {
-    try {
-        const response = await fetch(COUNTRIES_URL(z, x, y));
-        if (!response.ok) return null;
-        const bytes = await response.arrayBuffer();
-        return bytes.byteLength > 0 ? bytes : null;
-    } catch {
-        return null;
-    }
+    const response = await fetch(COUNTRIES_URL(z, x, y));
+    // none, as an empty answer (204) or not found
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`No tile of the countries at ${z}/${x}/${y}`);
+    const bytes = await response.arrayBuffer();
+    return bytes.byteLength > 0 ? bytes : null;
 }
 
-/** A tile of the countries is shared by the 4^(z - 12) tiles of imagery inside it. */
-const countryTiles = new Map<string, Promise<ArrayBuffer | null>>();
+/**
+ * A tile of the countries is shared by the 4^(z - 12) tiles of imagery inside it: the last ones,
+ * for each way of getting them.
+ */
+const countryTiles = new WeakMap<CountryTiles, Map<string, Promise<ArrayBuffer | null>>>();
 
 function getCountryTile(x: number, y: number, tiles: CountryTiles) {
+    let cache = countryTiles.get(tiles);
+    if (!cache) countryTiles.set(tiles, (cache = new Map()));
     const key = `${x}/${y}`;
-    let tile = countryTiles.get(key);
+    let tile = cache.get(key);
     if (tile) {
         // the last used, at the end of the map
-        countryTiles.delete(key);
+        cache.delete(key);
     } else {
         tile = tiles(COUNTRIES_ZOOM, x, y);
-        if (countryTiles.size >= 256) countryTiles.delete(countryTiles.keys().next().value!);
+        // to be asked for again, once the tileset can be reached
+        tile.catch(() => cache.get(key) === tile && cache.delete(key));
+        if (cache.size >= 256) cache.delete(cache.keys().next().value!);
     }
-    countryTiles.set(key, tile);
+    cache.set(key, tile);
     return tile;
 }
 
-/** The tiles of zoom `zoom` where there is a country, as y * 2^zoom + x. */
-let areas: Promise<{ zoom: number; tiles: Set<number> }> | null = null;
+/**
+ * The tiles of zoom `zoom` where there is land or a country, numbered y * 2^zoom + x, as runs of
+ * consecutive tiles, from `starts[i]` to before `ends[i]`.
+ */
+type Areas = { zoom: number; starts: number[]; ends: number[] };
+let areas: Promise<Areas> | null = null;
 
 function getAreas() {
-    areas ??= import('$lib/data/satellite-countries.json').then((module) => ({
-        zoom: module.default.zoom,
-        tiles: new Set(module.default.tiles),
-    }));
+    areas ??= import('$lib/data/satellite-countries.json').then(({ default: { zoom, runs } }) => {
+        // each run is given as the number of tiles since the end of the last one, then its length
+        const starts: number[] = [];
+        const ends: number[] = [];
+        let end = 0;
+        for (let i = 0; i < runs.length; i += 2) {
+            starts.push(end + runs[i]);
+            end += runs[i] + runs[i + 1];
+            ends.push(end);
+        }
+        return { zoom, starts, ends };
+    });
     return areas;
+}
+
+/** Whether there is land or a country in the tile, at or above zoom `areas.zoom`. */
+function hasLand({ zoom, starts, ends }: Areas, z: number, x: number, y: number) {
+    const d = z - zoom;
+    const tile = (y >> d) * 2 ** zoom + (x >> d);
+    // the last run that starts at or before the tile
+    let low = 0;
+    let high = starts.length;
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        if (starts[middle] <= tile) low = middle + 1;
+        else high = middle;
+    }
+    return low > 0 && tile < ends[low - 1];
 }
 
 // Geometry, in pixels of the tile of imagery
@@ -591,34 +630,53 @@ function signedArea(ring: Ring) {
     return area / 2;
 }
 
-/**
- * The polygons of the countries with imagery in the tile, cut to it, with their area. Neighbours
- * with the same imagery, such as most of the United States, are taken as one.
- */
-function countriesInTile(
-    bytes: ArrayBuffer,
-    z: number,
-    x: number,
-    y: number
-): { source: ImagerySource; rings: Ring[]; area: number }[] {
-    const layer = new VectorTile(new PbfReader(bytes)).layers.countries;
-    if (!layer) return [];
+type Layer = VectorTile['layers'][string];
+
+/** The polygon of the feature, in pixels of the tile of imagery, cut to it, with its area. */
+function polygonInTile(layer: Layer, i: number, z: number, x: number, y: number) {
     const d = z - COUNTRIES_ZOOM;
     const scale = (TILE_SIZE * 2 ** d) / layer.extent;
     const offsetX = (x - ((x >> d) << d)) * TILE_SIZE;
     const offsetY = (y - ((y >> d) << d)) * TILE_SIZE;
+    const rings = layer
+        .feature(i)
+        .loadGeometry()
+        .map((ring) => clipRing(ring.map((p) => [p.x * scale - offsetX, p.y * scale - offsetY])))
+        .filter((ring) => ring.length >= 3);
+    return { rings, area: rings.reduce((sum, ring) => sum + signedArea(ring), 0) };
+}
+
+/** The land in the tile, cut to it, with its area: none in a tile of the countries all at sea. */
+function landInTile(layers: VectorTile['layers'], z: number, x: number, y: number) {
+    const layer = layers.land;
+    const land = { rings: [] as Ring[], area: 0 };
+    for (let i = 0; i < (layer?.length ?? 0); i++) {
+        const { rings, area } = polygonInTile(layer, i, z, x, y);
+        land.rings.push(...rings);
+        land.area += area;
+    }
+    return land;
+}
+
+/**
+ * The polygons of the countries with imagery in the tile, cut to it, with their area: on land, or
+ * out to their border at sea with `waters`. Neighbours with the same imagery, such as most of the
+ * United States, are taken as one.
+ */
+function countriesInTile(
+    layers: VectorTile['layers'],
+    z: number,
+    x: number,
+    y: number,
+    name: 'countries' | 'waters' = 'countries'
+): { source: ImagerySource; rings: Ring[]; area: number }[] {
+    const layer = layers[name];
+    if (!layer) return [];
     const countries: { source: ImagerySource; rings: Ring[]; area: number }[] = [];
     for (let i = 0; i < layer.length; i++) {
-        const feature = layer.feature(i);
-        const source = sourceByCountry.get(String(feature.properties.country));
+        const source = sourceByCountry.get(String(layer.feature(i).properties.country));
         if (!source) continue;
-        const rings = feature
-            .loadGeometry()
-            .map((ring) =>
-                clipRing(ring.map((p) => [p.x * scale - offsetX, p.y * scale - offsetY]))
-            )
-            .filter((ring) => ring.length >= 3);
-        const area = rings.reduce((sum, ring) => sum + signedArea(ring), 0);
+        const { rings, area } = polygonInTile(layer, i, z, x, y);
         // less than a pixel: a polygon of the tile of the countries outside this one
         if (area < 1) continue;
         const same = countries.find(
@@ -777,8 +835,10 @@ async function decodeImage(
     }
 }
 
-function clipTo(context: OffscreenCanvasRenderingContext2D, rings: Ring[]) {
+/** Clips to the polygon of the rings, or to what is outside it. */
+function clipTo(context: OffscreenCanvasRenderingContext2D, rings: Ring[], outside = false) {
     context.beginPath();
+    if (outside) context.rect(0, 0, TILE_SIZE, TILE_SIZE);
     for (const ring of rings) {
         ring.forEach(([px, py], i) => (i === 0 ? context.moveTo(px, py) : context.lineTo(px, py)));
         context.closePath();
@@ -789,33 +849,180 @@ function clipTo(context: OffscreenCanvasRenderingContext2D, rings: Ring[]) {
 type TilePart = { source: ImagerySource; relation: 'full' | 'partial'; rings: Ring[] };
 
 /**
- * The sources of the tile, in drawing order: the one covering the whole tile, or those
- * covering part of it, and whether the fallback is needed below them.
+ * Where IGN's imagery of the whole world is drawn in the tile, below the countries: nowhere, at
+ * sea, outside the land, or everywhere.
  */
+type WorldFill = 'none' | 'sea' | 'all';
+
+export type TilePlan = {
+    /** The sources, in drawing order: the one covering the whole tile, or those covering part of it. */
+    parts: TilePart[];
+    /** Whether the commercial fallback is needed below them, for land that they do not cover. */
+    fallback: boolean;
+    world: WorldFill;
+    /** The land in the tile, outside which the sea is. */
+    land: Ring[];
+    /** The sea of the countries whose imagery is tried there, near their coast. */
+    seas: TileSea[];
+};
+
+/**
+ * The sea of a country in a tile: within its border at sea, `rings`, and `reach` pixels from its
+ * land, `coast`, which is not cut to the tile.
+ */
+export type TileSea = { source: ImagerySource; rings: Ring[]; coast: Ring[]; reach: number };
+
+/**
+ * The land that the countries can leave uncovered without the fallback being needed: 1% of the
+ * tile, for the coast, which is not drawn quite the same in the borders and in the land. The
+ * imagery of the whole world is there instead.
+ */
+const UNCOVERED_LAND = TILE_AREA / 100;
+
+/** How far from its land the imagery of a country is tried at sea, in metres. */
+const COAST_REACH = 500;
+
+/** `COAST_REACH` in pixels of the tile, at its latitude. */
+function reachInPixels(z: number, y: number) {
+    const n = 2 ** z;
+    const latitude = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / n)));
+    const metresPerPixel = (40075016.686 * Math.cos(latitude)) / (TILE_SIZE * n);
+    return COAST_REACH / metresPerPixel;
+}
+
+/**
+ * The land of the countries among those wanted that is within `reach` pixels of the tile, in its
+ * pixels, not cut to it: from the tile of the countries that it is in, `layers`, and from those
+ * around it that the reach goes into, which are fetched, and left out when they cannot be.
+ */
+async function coastsNear(
+    z: number,
+    x: number,
+    y: number,
+    layers: VectorTile['layers'],
+    tiles: CountryTiles,
+    wanted: Set<TileUrl>,
+    reach: number
+) {
+    const areas = await getAreas();
+    const d = z - COUNTRIES_ZOOM;
+    const n = 2 ** COUNTRIES_ZOOM;
+    // the tile with its reach around it
+    const [min, max] = [-reach, TILE_SIZE + reach];
+    const coasts = new Map<TileUrl, Ring[]>();
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const cx = (x >> d) + dx;
+            const cy = (y >> d) + dy;
+            if (cy < 0 || cy >= n) continue;
+            // where the tile of the countries is, in pixels of the tile
+            const left = ((cx << d) - x) * TILE_SIZE;
+            const top = ((cy << d) - y) * TILE_SIZE;
+            const size = TILE_SIZE << d;
+            if (left > max || left + size < min || top > max || top + size < min) continue;
+            let around = layers;
+            if (dx !== 0 || dy !== 0) {
+                // across the antimeridian
+                const wx = (cx + n) % n;
+                if (!hasLand(areas, COUNTRIES_ZOOM, wx, cy)) continue;
+                const bytes = await getCountryTile(wx, cy, tiles).catch(() => null);
+                if (!bytes) continue;
+                around = new VectorTile(new PbfReader(bytes)).layers;
+            }
+            const layer = around.countries;
+            if (!layer) continue;
+            const scale = size / layer.extent;
+            for (let i = 0; i < layer.length; i++) {
+                const source = sourceByCountry.get(String(layer.feature(i).properties.country));
+                if (!source || !wanted.has(source.url)) continue;
+                for (const points of layer.feature(i).loadGeometry()) {
+                    const ring: Ring = points.map((p) => [left + p.x * scale, top + p.y * scale]);
+                    // with a side within the reach of the tile
+                    const near = ring.some((a, k) => {
+                        const b = ring[(k + 1) % ring.length];
+                        return (
+                            Math.max(a[0], b[0]) >= min &&
+                            Math.min(a[0], b[0]) <= max &&
+                            Math.max(a[1], b[1]) >= min &&
+                            Math.min(a[1], b[1]) <= max
+                        );
+                    });
+                    if (!near) continue;
+                    if (!coasts.has(source.url)) coasts.set(source.url, []);
+                    coasts.get(source.url)!.push(ring);
+                }
+            }
+        }
+    }
+    return coasts;
+}
+
+/** How the tile is made, above zoom 12. */
 export async function planTile(
     z: number,
     x: number,
     y: number,
     tiles: CountryTiles = fetchCountryTile
-): Promise<{ parts: TilePart[]; fallback: boolean }> {
-    const none = { parts: [], fallback: true };
-    if (z <= world.maxzoom) return none;
-    const { zoom, tiles: withCountries } = await getAreas();
-    const d = z - zoom;
-    if (!withCountries.has((y >> d) * 2 ** zoom + (x >> d))) return none;
+): Promise<TilePlan> {
+    const sea: TilePlan = { parts: [], fallback: false, world: 'all', land: [], seas: [] };
+    // up to zoom 12, the imagery of the whole world is everywhere
+    if (z <= world.maxzoom) return sea;
+    if (!hasLand(await getAreas(), z, x, y)) return sea;
 
-    const bytes = await getCountryTile(x >> (z - COUNTRIES_ZOOM), y >> (z - COUNTRIES_ZOOM), tiles);
-    if (!bytes) return none;
-    const countries = countriesInTile(bytes, z, x, y);
+    let bytes: ArrayBuffer | null;
+    try {
+        bytes = await getCountryTile(x >> (z - COUNTRIES_ZOOM), y >> (z - COUNTRIES_ZOOM), tiles);
+    } catch {
+        // without the tileset, all from the fallback
+        return {
+            parts: [],
+            fallback: true,
+            world: desktop ? 'all' : 'none',
+            land: [],
+            seas: [],
+        };
+    }
+    if (!bytes) return sea;
+    const layers = new VectorTile(new PbfReader(bytes)).layers;
+    const countries = countriesInTile(layers, z, x, y);
     // a pixel of margin, for the rounding of the coordinates of the tiles
     const whole = countries.find((country) => country.area >= TILE_AREA - TILE_SIZE);
     if (whole) {
-        return { parts: [{ source: whole.source, relation: 'full', rings: [] }], fallback: false };
+        const parts: TilePart[] = [{ source: whole.source, relation: 'full', rings: [] }];
+        return { parts, fallback: false, world: 'none', land: [], seas: [] };
     }
     const covered = countries.reduce((sum, country) => sum + country.area, 0);
+    const land = landInTile(layers, z, x, y);
+    const fallback = land.area - covered > UNCOVERED_LAND;
+    let fill: WorldFill = 'none';
+    if (covered < TILE_AREA - TILE_SIZE) {
+        // in the desktop app, or where the countries cover the land, also on the land left
+        if (desktop || !fallback) fill = 'all';
+        else if (land.area < TILE_AREA - TILE_SIZE) fill = 'sea';
+    }
+    let seas: TilePlan['seas'] = [];
+    if (land.area < TILE_AREA - TILE_SIZE) {
+        const waters = countriesInTile(layers, z, x, y, 'waters');
+        if (waters.length > 0) {
+            const wanted = new Set(waters.map(({ source }) => source.url));
+            const reach = reachInPixels(z, y);
+            const coasts = await coastsNear(z, x, y, layers, tiles, wanted, reach);
+            seas = waters
+                .filter(({ source }) => coasts.has(source.url))
+                .map(({ source, rings }) => ({
+                    source,
+                    rings,
+                    coast: coasts.get(source.url)!,
+                    reach,
+                }));
+        }
+    }
     return {
         parts: countries.map(({ source, rings }) => ({ source, relation: 'partial', rings })),
-        fallback: covered < TILE_AREA - TILE_SIZE,
+        fallback,
+        world: fill,
+        land: fill === 'sea' || seas.length > 0 ? land.rings : [],
+        seas,
     };
 }
 
@@ -826,6 +1033,29 @@ function transparentTile() {
     return canvas.transferToImageBitmap();
 }
 
+/**
+ * The image of the tile to draw on the sea within the waters of a country, up to `COAST_REACH`
+ * from its land.
+ */
+function seaImage(tile: TileImage, { coast, reach }: TileSea) {
+    const canvas = new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
+    const context = canvas.getContext('2d')!;
+    // the land of the country and around it
+    context.beginPath();
+    for (const ring of coast) {
+        ring.forEach(([px, py], i) => (i === 0 ? context.moveTo(px, py) : context.lineTo(px, py)));
+        context.closePath();
+    }
+    context.lineWidth = 2 * reach;
+    context.lineJoin = 'round';
+    context.lineCap = 'round';
+    context.fill('evenodd');
+    context.stroke();
+    context.globalCompositeOperation = 'source-in';
+    drawImage(context, tile);
+    return canvas;
+}
+
 function drawImage(context: OffscreenCanvasRenderingContext2D, tile: TileImage) {
     const { image, sx, sy, size } = tile;
     context.drawImage(image, sx, sy, size, size, 0, 0, TILE_SIZE, TILE_SIZE);
@@ -833,9 +1063,10 @@ function drawImage(context: OffscreenCanvasRenderingContext2D, tile: TileImage) 
 
 /**
  * The tile of the layer of the open imagery: up to zoom 12, the imagery of the whole world, and
- * above, the imagery of each country clipped to its border, transparent where there is none.
- * What the source of a country does not give is taken from the commercial fallback, whose layer
- * below has nothing there.
+ * above, the imagery of each country clipped to its border, over that of the whole world at sea,
+ * transparent elsewhere. What the source of a country does not give is taken from the commercial
+ * fallback, whose layer below has nothing there. In the desktop app, both are taken from the
+ * imagery of the whole world instead.
  */
 export async function loadTile(
     z: number,
@@ -847,13 +1078,13 @@ export async function loadTile(
     if (z <= world.maxzoom) {
         return (await fetchBytes(world.url(z, x, y), signal)) ?? transparentTile();
     }
-    const { parts } = await planTile(z, x, y);
-    if (parts.length === 0) return transparentTile();
+    const { parts, world: fill, land, seas } = await planTile(z, x, y);
+    if (parts.length === 0 && fill === 'none') return transparentTile();
 
     let images: (TileImage | null)[];
-    const { source, relation } = parts[0];
-    const ownTile = z >= (source.minzoom ?? 0) && z <= source.maxzoom;
-    if (parts.length === 1 && relation === 'full' && ownTile) {
+    // the tile of a single country covering it, at a zoom level of its own (none at sea)
+    const source = parts.length === 1 && parts[0].relation === 'full' ? parts[0].source : null;
+    if (source && z >= (source.minzoom ?? 0) && z <= source.maxzoom) {
         const bytes = await fetchBytes(source.url(z, x, y), signal, source.httpsOnly);
         const holes = !!bytes && !!source.holes && isPng(bytes);
         // a single tile as it is, without drawing it again
@@ -863,12 +1094,34 @@ export async function loadTile(
         images = await Promise.all(parts.map((p) => fetchImage(p.source, z, x, y, signal)));
     }
 
-    // a quarter of the tile of 512 pixels of the zoom level below
-    const fallback = images.some((image) => !image || image.holes)
-        ? await fetchImage({ url: fallbackUrl(maptilerKey), maxzoom: z - 1 }, z, x, y, signal)
-        : null;
+    const missing = images.some((image) => !image || image.holes);
+    const worldImage =
+        fill !== 'none' || (desktop && missing) ? await fetchImage(world, z, x, y, signal) : null;
+    // what the sources do not give: in the desktop app, the imagery of the whole world; elsewhere,
+    // a quarter of the tile of 512 pixels of the commercial fallback at the zoom level below
+    const fallback = desktop
+        ? worldImage
+        : missing
+          ? await fetchImage({ url: fallbackUrl(maptilerKey), maxzoom: z - 1 }, z, x, y, signal)
+          : null;
+    // the imagery of the countries at sea, near their coast
+    const atSea = await Promise.all(
+        seas.map(async (sea) => {
+            const i = parts.findIndex((p) => p.source.url === sea.source.url);
+            const image = i >= 0 ? images[i] : await fetchImage(sea.source, z, x, y, signal);
+            const canvas = image && seaImage(image, sea);
+            if (i < 0) image?.image.close();
+            return canvas && { canvas, waters: sea.rings };
+        })
+    );
     const canvas = new OffscreenCanvas(TILE_SIZE, TILE_SIZE);
     const context = canvas.getContext('2d')!;
+    if (worldImage && fill !== 'none') {
+        context.save();
+        if (fill === 'sea') clipTo(context, land, true);
+        drawImage(context, worldImage);
+        context.restore();
+    }
     parts.forEach((p, i) => {
         const image = images[i];
         context.save();
@@ -878,11 +1131,22 @@ export async function loadTile(
         context.restore();
         image?.image.close();
     });
-    fallback?.image.close();
+    for (const sea of atSea) {
+        if (!sea) continue;
+        // within the border at sea of the country, outside the land
+        context.save();
+        clipTo(context, sea.waters);
+        clipTo(context, land, true);
+        context.drawImage(sea.canvas, 0, 0);
+        context.restore();
+    }
+    worldImage?.image.close();
+    if (fallback !== worldImage) fallback?.image.close();
     return canvas.transferToImageBitmap();
 }
 
-// The commercial fallback, in its own layer below, with its tiles of 512 pixels as they are
+// The commercial fallback, in its own layer below, with its tiles of 512 pixels as they are (none
+// in the desktop app)
 
 const OPEN_SATELLITE_FALLBACK_PROTOCOL = 'opensat-fallback';
 
@@ -915,7 +1179,7 @@ export async function loadFallbackTile(
     maptilerKey: string,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
-    if (!(await fallbackNeeded(z, x, y))) return transparentTile();
+    if (desktop || !(await fallbackNeeded(z, x, y))) return transparentTile();
     const response = await fetch(fallbackUrl(maptilerKey)(z, x, y), { signal });
     if (!response.ok) throw new Error(`No imagery for tile ${z}/${x}/${y}: ${response.status}`);
     return await response.arrayBuffer();
@@ -928,7 +1192,8 @@ type TileId = { z: number; x: number; y: number };
 /**
  * The credits of the imagery of the tiles of 256 pixels, for the layer of the open imagery and
  * for the fallback. The fallback is credited above zoom 12 even where the countries cover
- * everything, as it also stands in for what their sources do not give.
+ * everything, as it also stands in for what their sources do not give. In the desktop app, the
+ * imagery of the whole world stands in for it.
  */
 export async function attributionsOf(
     tilesInView: TileId[],
@@ -936,11 +1201,15 @@ export async function attributionsOf(
 ): Promise<{ open: string; fallback: string }> {
     const above = tilesInView.filter(({ z }) => z > world.maxzoom);
     const plans = await Promise.all(above.map(({ z, x, y }) => planTile(z, x, y, tiles)));
-    const used = plans.flatMap((plan) => plan.parts.map((part) => part.source));
-    if (above.length < tilesInView.length) used.push(world);
+    const used = plans.flatMap((plan) => [...plan.parts, ...plan.seas].map((part) => part.source));
+    const worldUsed =
+        above.length < tilesInView.length ||
+        (desktop && above.length > 0) ||
+        plans.some((plan) => plan.world !== 'none');
+    if (worldUsed) used.push(world);
     return {
         open: creditsOf(used),
-        fallback: above.length > 0 ? fallbackAttribution : '',
+        fallback: above.length > 0 && !desktop ? fallbackAttribution : '',
     };
 }
 
