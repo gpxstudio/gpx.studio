@@ -11,3 +11,8 @@ resolver = "3"
 strip = true
 lto = true
 codegen-units = 1
+
+# `wasm-opt` (in `wasm-pack`) reads the WebAssembly features of the module from a section that
+# stripping removes: without it, it rejects the bulk memory and float to int instructions
+[profile.release.package.gpx-wasm]
+strip = false
