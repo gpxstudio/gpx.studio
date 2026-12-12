@@ -40,7 +40,7 @@
         )
     );
     let files = $state(
-        'https://raw.githubusercontent.com/gpxstudio/gpx.studio/main/gpx/test-data/simple.gpx'
+        'https://raw.githubusercontent.com/gpxstudio/gpx.studio/main/gpx-rs/data/simple.gpx'
     );
     let driveIds = $state('');
 
