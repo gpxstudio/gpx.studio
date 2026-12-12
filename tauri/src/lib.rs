@@ -191,6 +191,7 @@ pub fn register_commands<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri
         statistics::atemp,
         statistics::power,
         statistics::selection_point,
+        statistics::nearby_waypoints,
         statistics::selection_statistics,
         statistics::slice_statistics,
         statistics::surface_starts,

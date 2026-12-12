@@ -17,7 +17,7 @@
     import { map } from '$lib/components/map/map';
     import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
     import { Marker, type MapMouseEvent } from 'maplibre-gl';
-    import { getSvgForSymbol } from '$lib/components/map/gpx-layer/gpx-layer';
+    import { getSvgForSymbol } from '$lib/data/symbols';
 
     let props: {
         class?: string;

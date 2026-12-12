@@ -6,6 +6,7 @@ import type {
     Outcome,
     RouteAttributes,
     Selection,
+    NearbyWaypoint,
     SelectionPoint,
     StorageOpened,
     WaypointDetails,
@@ -295,6 +296,7 @@ export interface Backend {
     slope_segment_starts(): Promise<Uint32Array>;
     slope_segment_slopes(): Promise<Float64Array>;
     selection_point(index: number): Promise<SelectionPoint | undefined>;
+    nearby_waypoints(): Promise<NearbyWaypoint[]>;
     surface_starts(): Promise<Uint32Array>;
     surface_values(): Promise<Uint8Array>;
     surfaces(): Promise<string[]>;

@@ -70,6 +70,7 @@ export const exampleStatistics: SelectionStatistics = {
     lng: Float64Array.from(data.lng),
     lat: Float64Array.from(data.lat),
     ele: Float64Array.from(data.ele),
+    nearbyWaypoints: [],
     speed: Float64Array.from(data.speed),
     atemp: Float64Array.from(data.atemp),
     slopeSegments: {

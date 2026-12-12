@@ -46,12 +46,13 @@ export class StatisticsReader {
     private async read(backend: Backend): Promise<SelectionStatistics> {
         const version = ++this._version;
         this._loaded.clear();
-        const [global, totalDistance, lng, lat, ele] = await Promise.all([
+        const [global, totalDistance, lng, lat, ele, nearbyWaypoints] = await Promise.all([
             backend.selection_statistics(),
             backend.total_distance(),
             backend.lng(),
             backend.lat(),
             backend.ele(),
+            backend.nearby_waypoints(),
         ]);
         const current = <T>(read: () => Promise<T | undefined>) =>
             this.enqueue(async () => (version === this._version ? read() : undefined));
@@ -62,6 +63,7 @@ export class StatisticsReader {
             lng,
             lat,
             ele,
+            nearbyWaypoints,
             slice: (start, end) => current(() => backend.slice_statistics(start, end)),
             point: (index) => current(() => backend.selection_point(index)),
         };

@@ -191,6 +191,7 @@ export async function createTauriBackend(): Promise<Backend> {
         slope_segment_starts: () => u32('slope_segment_starts'),
         slope_segment_slopes: () => f64('slope_segment_slopes'),
         selection_point: async (index) => (await invoke('selection_point', { index })) ?? undefined,
+        nearby_waypoints: () => invoke('nearby_waypoints'),
         surface_starts: () => u32('surface_starts'),
         surface_values: () => u8('surface_values'),
         surfaces: () => invoke('surfaces'),

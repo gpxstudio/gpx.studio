@@ -105,3 +105,11 @@ pub fn reduction_distances() -> Float64Array {
     with_engine(|e| Float64Array::from(&api::reduction_distances(e)[..]))
         .unwrap_or_else(|| Float64Array::new_with_length(0))
 }
+
+/// The places where the selection passes within 100 m of a waypoint of its files, in the order of
+/// the selection.
+#[wasm_bindgen]
+pub fn nearby_waypoints() -> NearbyWaypoints {
+    to_js(&with_engine(api::nearby_waypoints).unwrap_or_default())
+        .unchecked_into()
+}

@@ -22,6 +22,7 @@ pub struct Engine<H: History = GlobalHistory> {
     order: FileOrder,
     statistics_cache: StatisticsCache,
     coordinates_cache: CoordinatesCache,
+    nearby_waypoints_cache: NearbyWaypointsCache,
     structure_cache: FileStructureCache,
     statistics_buffer: StatisticsBuffer,
     routing_buffer: RoutingBuffer,
@@ -93,6 +94,16 @@ impl<H: History> Engine<H> {
             .iter()
             .flat_map(|location| reduction_distances(location.segment(files)))
             .collect()
+    }
+
+    /// The places where the selection passes within [`NEARBY_WAYPOINT_DISTANCE`] of a waypoint
+    /// of its files, see [`NearbyWaypointsCache::selected`].
+    pub fn nearby_waypoints(&self) -> Vec<NearbyWaypoint> {
+        let Some(files) = self.history.current() else {
+            return vec![];
+        };
+        self.nearby_waypoints_cache
+            .selected(files, &self.selection, &self.order.0)
     }
 
     /// What there is to keep of the engine, see [`crate::Persister`].
@@ -287,6 +298,7 @@ impl<H: History> Engine<H> {
         }
         self.statistics_cache.update(current);
         self.coordinates_cache.update(current);
+        self.nearby_waypoints_cache.update(current);
         self.structure_cache.update(current, diff);
         self.routing_buffer
             .update(current, &self.selection, &self.order.0);

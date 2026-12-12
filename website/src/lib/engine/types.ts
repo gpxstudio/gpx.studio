@@ -2,7 +2,7 @@ import type { Readable } from 'svelte/store';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import type { Visibility } from '$lib/engine/file-visibility';
 import type { CategoryIntervals } from '$lib/engine/trackpoint-categories';
-import type { FileStructure, GlobalStatistics, SelectionPoint } from 'gpx-wasm';
+import type { FileStructure, GlobalStatistics, NearbyWaypoint, SelectionPoint } from 'gpx-wasm';
 
 export type { FileStatus, FolderEntry, UnsavedChoice, WorkspaceState } from './backend/types';
 
@@ -12,6 +12,7 @@ export type {
     MoveTarget,
     GlobalStatistics,
     SelectionPoint,
+    NearbyWaypoint,
     FileStructure,
     FilesUpdate,
     Outcome,
@@ -224,6 +225,7 @@ export type SelectionStatistics = {
     lng: Float64Array;
     lat: Float64Array;
     ele: Float64Array;
+    nearbyWaypoints: NearbyWaypoint[];
 
     // the following need to be requested
     speed?: Float64Array;
@@ -262,6 +264,7 @@ export const EMPTY_SELECTION_STATISTICS: SelectionStatistics = {
     lng: new Float64Array(),
     lat: new Float64Array(),
     ele: new Float64Array(),
+    nearbyWaypoints: [],
     slice: async () => undefined,
     point: async () => undefined,
 };

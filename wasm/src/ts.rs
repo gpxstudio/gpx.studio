@@ -59,6 +59,15 @@ export interface WaypointDetails {
     links?: { href: string; text?: string }[];
     sym?: string;
 }
+/** A place where the selection passes close to a waypoint of its files. */
+export interface NearbyWaypoint {
+    fileId: string;
+    waypointId: string;
+    /** Index in the selection (as in the statistics) of the first trackpoint of the segment. */
+    index: number;
+    /** Where the waypoint projects on the segment, from 0 at the trackpoint towards 1. */
+    t: number;
+}
 /**
  * A trackpoint of the selection: what the statistics buffers do not hold for each trackpoint.
  * Absent fields are unknown.
@@ -183,6 +192,8 @@ extern "C" {
     pub type WaypointDetails;
     #[wasm_bindgen(typescript_type = "SelectionPoint | undefined")]
     pub type SelectionPoint;
+    #[wasm_bindgen(typescript_type = "NearbyWaypoint[]")]
+    pub type NearbyWaypoints;
     #[wasm_bindgen(typescript_type = "MoveTarget")]
     pub type MoveTarget;
 

@@ -147,6 +147,7 @@ export async function createWasmBackend(): Promise<Backend> {
         slope_segment_starts: lift(w.slope_segment_starts),
         slope_segment_slopes: lift(w.slope_segment_slopes),
         selection_point: lift(w.selection_point),
+        nearby_waypoints: lift(w.nearby_waypoints),
         surface_starts: lift(w.surface_starts),
         surface_values: lift(w.surface_values),
         surfaces: lift(w.surfaces),

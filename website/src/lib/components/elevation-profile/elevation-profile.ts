@@ -39,6 +39,9 @@ import type { SlicedStatistics } from '$lib/state/selection-statistics';
 import { mode } from 'mode-watcher';
 import { categoryValue, intervalAt } from '$lib/engine/trackpoint-categories';
 import { getHighwayColor, getSlopeColor, getSurfaceColor } from '$lib/data/colors';
+import { getSvgForSymbol, getSymbolKey } from '$lib/data/symbols';
+import { waypointPopup } from '$lib/components/map/gpx-layer/gpx-layer-popup';
+import { isWaypointHidden } from '$lib/engine/file-visibility';
 
 const { distanceUnits, velocityUnits, temperatureUnits } = settings;
 
@@ -78,6 +81,20 @@ interface ElevationProfilePoint {
     y: number;
     index: number;
 }
+
+/** A waypoint that the selection passes close to, where it is on the chart. */
+interface WaypointMarker {
+    fileId: string;
+    waypointId: string;
+    x: number;
+    y: number;
+    icon: HTMLImageElement;
+    /** Whether the waypoint is hidden on the map, which hides its marker too. */
+    hidden: boolean;
+}
+
+/** Size (px) of the markers of the waypoints, whose tip is on the elevation line. */
+const MARKER_SIZE = 24;
 
 /** The index of the point the closest to `x`, in points sorted by `x`. */
 function nearestPointIndex(points: { x: number }[], x: number): number {
@@ -122,6 +139,14 @@ export class ElevationProfile {
     private _elevationFill: Readable<'slope' | 'surface' | 'highway' | undefined>;
     /** The statistics that are only read from the engine while the profile shows them. */
     private _request: StatisticsRequest;
+    /** The waypoints along the selection, in its order. */
+    private _markers: WaypointMarker[] = [];
+    /** The marker under the pointer, whose waypoint is shown on the map. */
+    private _hoveredMarker: WaypointMarker | null = null;
+    /** Stops following the visibility of the waypoints of the markers. */
+    private _unsubscribeVisibility: (() => void)[] = [];
+    /** The image of the marker of each symbol. */
+    private _icons = new Map<string, HTMLImageElement>();
 
     constructor(
         statistics: Readable<SelectionStatistics>,
@@ -409,6 +434,7 @@ export class ElevationProfile {
                     afterEvent: (chart: Chart, args: { event: ChartEvent }) => {
                         if (args.event.type === 'mouseout') {
                             this._hovered = null;
+                            this.hoverMarker(null);
                             this._hoveredPoint.set(null);
                         }
                     },
@@ -424,6 +450,16 @@ export class ElevationProfile {
                         if (index !== undefined) {
                             this.hover(index);
                         }
+                    },
+                },
+                {
+                    id: 'waypointMarkers',
+                    events: ['mousemove'],
+                    afterDatasetsDraw: (chart: Chart) => {
+                        this.drawMarkers(chart);
+                    },
+                    afterEvent: (chart: Chart, args: { event: ChartEvent }) => {
+                        this.hoverMarker(this.markerAt(args.event));
                     },
                 },
             ],
@@ -562,6 +598,10 @@ export class ElevationProfile {
         }
 
         this._points = datasets;
+        this._markers = this.markersOf(data, units.distance);
+        this.hoverMarker(null);
+        this.followVisibility();
+        this.setMarkersPadding();
         this._chart.data.datasets[0] = {
             label: i18n._('quantities.elevation'),
             data: datasets[0],
@@ -640,6 +680,163 @@ export class ElevationProfile {
             this._chart.data.datasets[4].hidden = !includeTemperature;
             this._chart.data.datasets[5].hidden = !includePower;
         }
+    }
+
+    /** Where the waypoints along the selection are on the chart. */
+    private markersOf(
+        data: SelectionStatistics,
+        distanceUnits: Parameters<typeof getConvertedDistance>[1]
+    ): WaypointMarker[] {
+        const waypoints = new Map<string, { sym?: string }>();
+        for (const fileId of new Set(data.nearbyWaypoints.map((place) => place.fileId))) {
+            const file = get(engine.files).get(fileId);
+            for (const feature of file ? get(file).waypoints.features : []) {
+                waypoints.set(`${fileId}/${feature.properties.waypointId}`, feature.properties);
+            }
+        }
+        return data.nearbyWaypoints.flatMap((place) => {
+            const waypoint = waypoints.get(`${place.fileId}/${place.waypointId}`);
+            if (!waypoint || place.index >= data.length) {
+                return [];
+            }
+            const next =
+                place.t > 0 && place.index + 1 < data.length ? place.index + 1 : place.index;
+            const along = (values: Float64Array) =>
+                values[place.index] + place.t * (values[next] - values[place.index]);
+            return [
+                {
+                    fileId: place.fileId,
+                    waypointId: place.waypointId,
+                    x: getConvertedDistance(along(data.totalDistance), distanceUnits),
+                    y: getConvertedElevation(along(data.ele), distanceUnits),
+                    icon: this.iconOf(waypoint.sym),
+                    hidden: false,
+                },
+            ];
+        });
+    }
+
+    /**
+     * Hides the markers of the waypoints hidden on the map, now and whenever the visibility of
+     * their files changes, which does not change the statistics.
+     */
+    private followVisibility() {
+        this._unsubscribeVisibility.forEach((unsubscribe) => unsubscribe());
+        this._unsubscribeVisibility = [];
+        for (const fileId of new Set(this._markers.map((marker) => marker.fileId))) {
+            const file = get(engine.files).get(fileId);
+            if (!file) {
+                continue;
+            }
+            let initial = true;
+            const unsubscribe = file.subscribe((state) => {
+                let changed = false;
+                for (const marker of this._markers) {
+                    if (marker.fileId === fileId) {
+                        const hidden = isWaypointHidden(state, marker.waypointId);
+                        changed ||= hidden !== marker.hidden;
+                        marker.hidden = hidden;
+                    }
+                }
+                // the first time, the chart is being updated with the markers
+                if (changed && !initial && this._chart) {
+                    if (this._hoveredMarker?.hidden) {
+                        this.hoverMarker(null);
+                    }
+                    this.setMarkersPadding();
+                    this._chart.update('none');
+                }
+            });
+            initial = false;
+            this._unsubscribeVisibility.push(unsubscribe);
+        }
+    }
+
+    /** Room above the highest point for the markers, when there are some. */
+    private setMarkersPadding() {
+        if (this._chart) {
+            const shown = this._markers.some((marker) => !marker.hidden);
+            this._chart.options.layout = { padding: { top: shown ? MARKER_SIZE : 0 } };
+        }
+    }
+
+    /** The image of the marker of a symbol, the same as on the map. */
+    private iconOf(sym: string | undefined): HTMLImageElement {
+        const key = getSymbolKey(sym) ?? '';
+        let icon = this._icons.get(key);
+        if (!icon) {
+            icon = new Image();
+            icon.onload = () => this._chart?.draw();
+            const svg = getSvgForSymbol(key || undefined).replace(
+                '<svg ',
+                `<svg width="${2 * MARKER_SIZE}" height="${2 * MARKER_SIZE}" `
+            );
+            icon.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+            this._icons.set(key, icon);
+        }
+        return icon;
+    }
+
+    /** The markers in the chart area, with the place of their image. */
+    private *visibleMarkers(chart: Chart) {
+        const { chartArea, scales } = chart;
+        for (const marker of this._markers) {
+            if (marker.hidden) {
+                continue;
+            }
+            const x = scales.x.getPixelForValue(marker.x);
+            if (x >= chartArea.left && x <= chartArea.right) {
+                const y = scales.y.getPixelForValue(marker.y);
+                yield { marker, left: x - MARKER_SIZE / 2, top: y - MARKER_SIZE };
+            }
+        }
+    }
+
+    private drawMarkers(chart: Chart) {
+        const { ctx } = chart;
+        for (const { marker, left, top } of this.visibleMarkers(chart)) {
+            if (marker.icon.complete && marker.icon.naturalWidth > 0) {
+                ctx.drawImage(marker.icon, left, top, MARKER_SIZE, MARKER_SIZE);
+            }
+        }
+    }
+
+    /**
+     * Shows the waypoint of the marker under the pointer in its popup on the map, like hovering
+     * it there, and hides it when no marker is anymore.
+     */
+    private async hoverMarker(marker: WaypointMarker | null) {
+        if (marker === this._hoveredMarker) {
+            return;
+        }
+        this._hoveredMarker = marker;
+        if (marker === null) {
+            waypointPopup?.setItem(null);
+            return;
+        }
+        const waypoint = await engine.waypoint(marker.fileId, marker.waypointId);
+        if (waypoint && this._hoveredMarker === marker) {
+            waypointPopup?.setItem({ item: waypoint, kind: 'waypoint', fileId: marker.fileId });
+        }
+    }
+
+    /** The marker under the pointer, the last one drawn if there are several. */
+    private markerAt(event: ChartEvent): WaypointMarker | null {
+        if (!this._chart || event.x === null || event.y === null) {
+            return null;
+        }
+        let found: WaypointMarker | null = null;
+        for (const { marker, left, top } of this.visibleMarkers(this._chart)) {
+            if (
+                event.x >= left &&
+                event.x <= left + MARKER_SIZE &&
+                event.y >= top &&
+                event.y <= top + MARKER_SIZE
+            ) {
+                found = marker;
+            }
+        }
+        return found;
     }
 
     updateFill() {
@@ -879,6 +1076,7 @@ export class ElevationProfile {
 
     destroy() {
         this._request.release();
+        this._unsubscribeVisibility.forEach((unsubscribe) => unsubscribe());
         this._unsubscribeHoveredTrackpoint?.();
         if (this._chart) {
             this._chart.destroy();

@@ -11,8 +11,7 @@ import { waypointPopup } from './gpx-layer-popup';
 import { closestPointIndexIn } from '$lib/geo/closest-point';
 import { getElevation, loadSVGIcon } from '$lib/utils';
 import { selectedWaypoint } from '$lib/components/toolbar/tools/waypoint/waypoint';
-import { MapPin, Square } from 'lucide-static';
-import { getSymbolKey, symbols } from '$lib/data/symbols';
+import { getSvgForSymbol, getSymbolKey } from '$lib/data/symbols';
 import { engine, type FileState, type Selection } from '$lib/engine';
 import { isCovered, hasSelectionWithin, type FileTreeNode } from '$lib/engine/selection-helpers';
 import { isSegmentHidden, isWaypointHidden } from '$lib/engine/file-visibility';
@@ -22,36 +21,6 @@ import { splitAtPoint } from '$lib/components/toolbar/tools/scissors/scissors';
 import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
 import { ANCHOR_LAYER_KEY } from '$lib/components/map/style';
 import { hoveredTrackpoint } from '$lib/state/selection-statistics';
-
-export function getSvgForSymbol(symbol?: string | undefined, layerColor?: string | undefined) {
-    const symbolSvg = symbol ? symbols[symbol]?.iconSvg : undefined;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-    ${
-        layerColor
-            ? Square.replace('width="24"', 'width="12"')
-                  .replace('height="24"', 'height="12"')
-                  .replace('stroke="currentColor"', 'stroke="SteelBlue"')
-                  .replace('stroke-width="2"', 'stroke-width="1.5" x="9.6" y="0.4"')
-                  .replace('fill="none"', `fill="${layerColor}"`)
-            : ''
-    }
-    ${MapPin.replace('width="24"', '')
-        .replace('height="24"', '')
-        .replace('stroke="currentColor"', '')
-        .replace('path', `path fill="#3fb1ce" stroke="SteelBlue" stroke-width="1"`)
-        .replace(
-            'circle',
-            `circle fill="${symbolSvg ? 'none' : 'white'}" stroke="${symbolSvg ? 'none' : 'white'}" stroke-width="2"`
-        )} 
-    ${
-        symbolSvg
-            ?.replace('width="24"', 'width="10"')
-            .replace('height="24"', 'height="10"')
-            .replace('stroke="currentColor"', 'stroke="white"')
-            .replace('stroke-width="2"', 'stroke-width="2.5" x="7" y="5"') ?? ''
-    }
-    </svg>`;
-}
 
 const { directionMarkers, treeFileView, defaultOpacity, defaultWidth } = settings;
 

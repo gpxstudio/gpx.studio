@@ -42,6 +42,12 @@ pub fn selection_point(state: State<AppState>, index: usize) -> Option<api::Sele
     state.read(move |e| api::selection_point(e, index))
 }
 
+/// The places where the selection passes within 100 m of a waypoint of its files.
+#[tauri::command(async)]
+pub fn nearby_waypoints(state: State<AppState>) -> Vec<api::NearbyWaypoint> {
+    state.read(api::nearby_waypoints)
+}
+
 #[tauri::command(async)]
 pub fn selection_statistics(state: State<AppState>) -> api::GlobalStatistics {
     state.read(api::selection_statistics)

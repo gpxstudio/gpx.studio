@@ -203,6 +203,17 @@ pub fn selection_point<H: History>(engine: &Engine<H>, index: usize) -> Option<S
     })
 }
 
+/// The places where the selection passes within 100 m of a waypoint of its files, in the order
+/// of the selection. A segment that passes close to a waypoint several times (a loop, an
+/// out-and-back) gives a place for each pass.
+pub fn nearby_waypoints<H: History>(engine: &Engine<H>) -> Vec<NearbyWaypoint> {
+    engine
+        .nearby_waypoints()
+        .into_iter()
+        .map(NearbyWaypoint::from)
+        .collect()
+}
+
 // Surface, highway, SAC scale and MTB scale of the trackpoints, as intervals of trackpoints that
 // have the same value: `<name>_starts` holds the index of the first trackpoint of each interval,
 // and `<name>_values` its value (0 when unknown, else 1 + the index in the names of the category).

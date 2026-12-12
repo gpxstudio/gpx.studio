@@ -1262,6 +1262,72 @@ fn test_reduction_distances_follow_the_selection() {
 }
 
 #[test]
+fn test_nearby_waypoints_follow_the_selection() {
+    let mut engine = TestEngine::default();
+    assert!(engine.nearby_waypoints().is_empty());
+
+    // the waypoint of the file moved onto the second trackpoint of its track
+    let data = std::fs::read_to_string("data/with_waypoint.gpx")
+        .unwrap()
+        .replace(
+            r#"<wpt lat="50.7836710064975" lon="4.410764082658738">"#,
+            r#"<wpt lat="50.790714" lon="4.405036">"#,
+        );
+    assert!(edit(
+        &mut engine,
+        Command::Load(Load {
+            data: data.as_bytes(),
+            name: "file",
+        }),
+    ));
+    let id = selected(&engine)[0];
+    let waypoint = engine.history.current().unwrap()[&id]
+        .wpt
+        .iter()
+        .next()
+        .unwrap()
+        .id;
+    let n = engine.statistics().total_distance.len();
+    let nearby = engine.nearby_waypoints();
+    assert!(!nearby.is_empty());
+    assert_eq!((nearby[0].file_id, nearby[0].waypoint_id), (id, waypoint));
+    assert_eq!((nearby[0].index, nearby[0].t), (1, 0.0));
+
+    // a selection of waypoints, some or all of them, has the statistics of their file, along
+    // which all its waypoints are placed
+    engine.run(Action::Select {
+        selection: Selection::Waypoints { file_id: id },
+        mode: SelectMode::Replace,
+    });
+    assert_eq!(engine.nearby_waypoints(), nearby);
+    engine.run(Action::Select {
+        selection: Selection::Waypoint {
+            file_id: id,
+            wpt_ids: [waypoint].into(),
+        },
+        mode: SelectMode::Replace,
+    });
+    assert_eq!(engine.nearby_waypoints(), nearby);
+
+    engine.run(Action::Select {
+        selection: Selection::Empty,
+        mode: SelectMode::Replace,
+    });
+    assert!(engine.nearby_waypoints().is_empty());
+
+    // each file on its own: the same track without waypoints gets none from the other file
+    load(&mut engine, "data/simple.gpx");
+    let other = selected(&engine)[0];
+    assert!(engine.nearby_waypoints().is_empty());
+    assert!(select_files(&mut engine, &[id, other]));
+    let both = engine.nearby_waypoints();
+    assert_eq!(both.len(), nearby.len());
+    assert!(both.iter().all(|place| place.file_id == id));
+    // numbered in the selection, after the trackpoints of the file before it, if any
+    assert!([1, 1 + n].contains(&both[0].index));
+}
+
+#[test]
 fn test_routing_describes_the_anchors_of_the_selection() {
     let mut engine = TestEngine::default();
     assert!(engine.routing().anchor_indices.is_empty());

@@ -62,6 +62,8 @@ import {
     Anchor as AnchorSvg,
     Toilet as ToiletSvg,
     X as XSvg,
+    MapPin as MapPinSvg,
+    Square as SquareSvg,
 } from 'lucide-static';
 import type { Component } from 'svelte';
 
@@ -136,4 +138,35 @@ export function getSymbolKey(value: string | undefined): string | undefined {
     } else {
         return Object.keys(symbols).find((key) => symbols[key].value === value);
     }
+}
+
+/** The marker of a waypoint on the map, with the icon of its symbol, as an SVG. */
+export function getSvgForSymbol(symbol?: string | undefined, layerColor?: string | undefined) {
+    const symbolSvg = symbol ? symbols[symbol]?.iconSvg : undefined;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    ${
+        layerColor
+            ? SquareSvg.replace('width="24"', 'width="12"')
+                  .replace('height="24"', 'height="12"')
+                  .replace('stroke="currentColor"', 'stroke="SteelBlue"')
+                  .replace('stroke-width="2"', 'stroke-width="1.5" x="9.6" y="0.4"')
+                  .replace('fill="none"', `fill="${layerColor}"`)
+            : ''
+    }
+    ${MapPinSvg.replace('width="24"', '')
+        .replace('height="24"', '')
+        .replace('stroke="currentColor"', '')
+        .replace('path', `path fill="#3fb1ce" stroke="SteelBlue" stroke-width="1"`)
+        .replace(
+            'circle',
+            `circle fill="${symbolSvg ? 'none' : 'white'}" stroke="${symbolSvg ? 'none' : 'white'}" stroke-width="2"`
+        )} 
+    ${
+        symbolSvg
+            ?.replace('width="24"', 'width="10"')
+            .replace('height="24"', 'height="10"')
+            .replace('stroke="currentColor"', 'stroke="white"')
+            .replace('stroke-width="2"', 'stroke-width="2.5" x="7" y="5"') ?? ''
+    }
+    </svg>`;
 }

@@ -560,6 +560,31 @@ impl WaypointDetails {
     }
 }
 
+/// A place where the selection passes close to a waypoint of its files.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NearbyWaypoint {
+    pub file_id: String,
+    pub waypoint_id: String,
+    /// Index in the selection (as in the statistics) of the first trackpoint of the segment that
+    /// passes the closest.
+    pub index: usize,
+    /// Where the waypoint projects on that segment, from 0 at the trackpoint towards 1 at the
+    /// next one.
+    pub t: f64,
+}
+
+impl From<engine::NearbyWaypoint> for NearbyWaypoint {
+    fn from(place: engine::NearbyWaypoint) -> Self {
+        NearbyWaypoint {
+            file_id: place.file_id.0.to_string(),
+            waypoint_id: place.waypoint_id.0.to_string(),
+            index: place.index,
+            t: place.t,
+        }
+    }
+}
+
 /// A trackpoint of the selection: what the statistics buffers do not hold for each trackpoint.
 /// Absent fields are unknown.
 #[derive(Serialize)]
