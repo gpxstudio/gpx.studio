@@ -13,9 +13,9 @@ export type MobileToolLayout =
 
 export const mobileToolLayout: Record<Tool, MobileToolLayout> = {
     [Tool.ROUTING]: 'custom',
-    [Tool.WAYPOINT]: 'top',
+    [Tool.WAYPOINT]: 'replace',
     [Tool.SCISSORS]: 'custom',
-    [Tool.TIME]: 'top',
+    [Tool.TIME]: 'replace',
     [Tool.MERGE]: 'top',
     [Tool.EXTRACT]: 'replace',
     [Tool.ELEVATION]: 'below',
