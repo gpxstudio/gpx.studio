@@ -21,6 +21,7 @@ import { splitAtPoint } from '$lib/components/toolbar/tools/scissors/scissors';
 import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
 import { ANCHOR_LAYER_KEY } from '$lib/components/map/style';
 import { hoveredTrackpoint } from '$lib/state/selection-statistics';
+import { addToMerge, mergeStep } from '$lib/components/mobile/merge';
 
 const { directionMarkers, treeFileView, defaultOpacity, defaultWidth } = settings;
 
@@ -474,6 +475,18 @@ export class GPXLayer {
             if (this.tapsSelection(e)) {
                 return;
             }
+        }
+
+        // without hover (touch screens), the files tapped with the merge tool, while they are
+        // chosen, are added at the end of the list of the files to merge: only the file on top is
+        if (get(currentTool) === Tool.MERGE && !window.matchMedia('(hover: hover)').matches) {
+            const top = get(map)
+                ?.queryRenderedFeatures(e.point)
+                .find(({ properties }) => properties?.segmentId !== undefined);
+            if (top?.layer.id === this.fileId && get(mergeStep) === 'files') {
+                addToMerge(this.fileId);
+            }
+            return;
         }
 
         const mode = e.originalEvent.ctrlKey || e.originalEvent.metaKey ? 'add' : 'replace';

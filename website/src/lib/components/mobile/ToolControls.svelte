@@ -1,5 +1,4 @@
 <script lang="ts">
-    import * as Card from '$lib/components/ui/card';
     import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
     import { Button, buttonVariants } from '$lib/components/ui/button/index.js';
     import {
@@ -13,7 +12,6 @@
         Undo2,
     } from '@lucide/svelte';
     import { currentTool, Tool } from '$lib/components/toolbar/tools';
-    import ToolPanel from '$lib/components/toolbar/ToolPanel.svelte';
     import RoutingController, {
         routeBackToStart,
     } from '$lib/components/toolbar/tools/routing/RoutingController.svelte';
@@ -21,7 +19,7 @@
     import { getRoutingProfileIcon } from '$lib/components/toolbar/tools/routing/profile-icon';
     import SplitController from '$lib/components/toolbar/tools/scissors/SplitController.svelte';
     import { splitAs, SplitType } from '$lib/components/toolbar/tools/scissors/scissors';
-    import { mapButtonClass, mobileToolLayout } from './tool-layout';
+    import { mapButtonClass } from './tool-layout';
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { settings } from '$lib/state/settings';
     import { engine } from '$lib/engine';
@@ -31,8 +29,6 @@
 
     const { routing, routingProfile } = settings;
     const { selection, canUndo, canRedo } = engine;
-
-    let layout = $derived($currentTool === null ? null : mobileToolLayout[$currentTool]);
 
     // the routing tool works on files, tracks and segments, not on waypoints
     let validRoutingSelection = $derived(
@@ -156,15 +152,5 @@
                 </DropdownMenu.RadioGroup>
             </DropdownMenu.Content>
         </DropdownMenu.Root>
-    </div>
-{:else if layout === 'top'}
-    <div
-        class="absolute top-14 left-3 right-3 z-10 max-h-[calc(100%-7rem)] overflow-y-auto rounded-md shadow-md"
-    >
-        <Card.Root class="rounded-md border-none py-2.5">
-            <Card.Content class="px-2.5">
-                <ToolPanel class="max-w-none" />
-            </Card.Content>
-        </Card.Root>
     </div>
 {/if}

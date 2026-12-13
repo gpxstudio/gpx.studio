@@ -265,7 +265,9 @@
             "help_cannot_merge_traces": "Your selection must contain several traces to connect them.",
             "help_merge_contents": "Merging the contents of the selected items will group all the contents inside the first item.",
             "help_cannot_merge_contents": "Your selection must contain several items to merge their contents.",
-            "selection_tip": "Tip: use {KEYBOARD_SHORTCUT} to add items to the selection."
+            "selection_tip": "Tip: use {KEYBOARD_SHORTCUT} to add items to the selection.",
+            "tap_tip": "Tap other files on the map to add them. They are merged in the order of the files, which you can change by dragging them.",
+        "next": "Next"
         },
         "extract": {
             "short": "Extract",

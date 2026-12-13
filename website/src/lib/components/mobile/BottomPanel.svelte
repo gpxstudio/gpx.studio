@@ -64,7 +64,7 @@
             </div>
         {:else if layout === 'replace'}
             <div class="p-4">
-                <ToolPanel class="max-w-none" />
+                <ToolPanel class="max-w-none" mobile={true} />
             </div>
         {:else}
             <div
@@ -91,7 +91,7 @@
                 <CropSlider class="px-4 pb-4" />
             {:else if layout === 'below'}
                 <div class="px-4 pb-4">
-                    <ToolPanel class="max-w-none" />
+                    <ToolPanel class="max-w-none" mobile={true} />
                 </div>
             {/if}
         {/if}

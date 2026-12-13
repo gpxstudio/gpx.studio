@@ -16,11 +16,14 @@
     let {
         class: className = '',
         minimizable = true,
+        mobile = false,
     }: {
         /** passed to the tool component, e.g. to override its max width */
         class?: string;
         /** whether the routing tool can be collapsed to a single button */
         minimizable?: boolean;
+        /** whether the tool is shown on a small screen, which some tools are made for */
+        mobile?: boolean;
     } = $props();
 
     const { minimizeRoutingMenu } = settings;
@@ -35,7 +38,7 @@
 {:else if $currentTool === Tool.TIME}
     <Time class={className} />
 {:else if $currentTool === Tool.MERGE}
-    <Merge class={className} />
+    <Merge class={className} {mobile} />
 {:else if $currentTool === Tool.ELEVATION}
     <Elevation class={className} />
 {:else if $currentTool === Tool.EXTRACT}

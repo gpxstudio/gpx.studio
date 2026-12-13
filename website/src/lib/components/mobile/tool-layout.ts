@@ -7,16 +7,14 @@ export type MobileToolLayout =
     /** the tool panel replaces the statistics and the elevation profile */
     | 'replace'
     /** the tool panel is shown below the elevation profile */
-    | 'below'
-    /** the tool panel is shown in a card at the top of the map */
-    | 'top';
+    | 'below';
 
 export const mobileToolLayout: Record<Tool, MobileToolLayout> = {
     [Tool.ROUTING]: 'custom',
     [Tool.WAYPOINT]: 'replace',
     [Tool.SCISSORS]: 'custom',
     [Tool.TIME]: 'replace',
-    [Tool.MERGE]: 'top',
+    [Tool.MERGE]: 'replace',
     [Tool.EXTRACT]: 'replace',
     [Tool.ELEVATION]: 'below',
     [Tool.REDUCE]: 'replace',

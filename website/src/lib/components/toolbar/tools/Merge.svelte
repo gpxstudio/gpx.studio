@@ -16,10 +16,18 @@
     import { getURLForLanguage } from '$lib/utils';
     import Shortcut from '$lib/components/Shortcut.svelte';
     import { onDestroy } from 'svelte';
+    import { get } from 'svelte/store';
     import { engine } from '$lib/engine';
+    import MergeFileList from '$lib/components/mobile/MergeFileList.svelte';
+    import { mergeStep } from '$lib/components/mobile/merge';
 
     let props: {
         class?: string;
+        /**
+         * small screens: the files to merge are chosen first, in a list, then the options; leaving
+         * the tool selects the first file of the list, the one the others are merged into
+         */
+        mobile?: boolean;
     } = $props();
 
     const selection = engine.selection;
@@ -54,58 +62,88 @@
             ($selection.type === 'track' && $selection.trackIds.length > 1)
     );
 
+    // small screens: the tool opens on the files, and leaving it selects the first one
+    $mergeStep = 'files';
+    onDestroy(() => {
+        $mergeStep = 'files';
+        const current = get(selection);
+        if (props.mobile && current.type === 'file') {
+            const first = get(engine.order).find((id) => current.fileIds.includes(id));
+            if (first !== undefined) {
+                engine.select([first]);
+            }
+        }
+    });
+
+    // the options are for several files: with fewer (once merged, or undone), back to the files
+    $effect(() => {
+        if (props.mobile && $selection.type === 'file' && $selection.fileIds.length < 2) {
+            $mergeStep = 'files';
+        }
+    });
+
     let hasTimes = $derived(($statistics.global.totalTime ?? 0) > 0);
     let removeGaps = $state(false);
     let mergeType = $state(MergeType.TRACES);
 </script>
 
-<div class="flex flex-col gap-3 w-full max-w-80 {props.class ?? ''}">
-    <RadioGroup.Root bind:value={mergeType}>
-        <Label class="flex flex-row items-center gap-1.5 leading-5">
-            <RadioGroup.Item value={MergeType.TRACES} />
-            {i18n._('toolbar.merge.merge_traces')}
-        </Label>
-        <Label class="flex flex-row items-center gap-1.5 leading-5">
-            <RadioGroup.Item value={MergeType.CONTENTS} />
-            {i18n._('toolbar.merge.merge_contents')}
-        </Label>
-    </RadioGroup.Root>
-    {#if mergeType === MergeType.TRACES && hasTimes}
-        <div class="flex flex-row items-center gap-1.5">
-            <Checkbox id="remove-gaps" bind:checked={removeGaps} />
-            <Label for="remove-gaps">{i18n._('toolbar.merge.remove_gaps')}</Label>
-        </div>
-    {/if}
-    <Button
-        variant="outline"
-        class="whitespace-normal h-fit min-h-8 py-1"
-        disabled={(mergeType === MergeType.TRACES && !canMergeTraces) ||
-            (mergeType === MergeType.CONTENTS && !canMergeContents)}
-        onclick={() => {
-            engine.merge(
-                mergeType === MergeType.TRACES ? 'connect' : 'group',
-                mergeType === MergeType.TRACES && hasTimes && removeGaps
-            );
-        }}
-    >
-        <Group size="16" class="shrink-0" />
-        {i18n._('toolbar.merge.merge_selection')}
-    </Button>
-    <Help link={getURLForLanguage(i18n.lang, '/help/toolbar/merge')}>
-        {#if mergeType === MergeType.TRACES && canMergeTraces}
-            {i18n._('toolbar.merge.help_merge_traces')}
-        {:else if mergeType === MergeType.TRACES && !canMergeTraces}
-            {i18n._('toolbar.merge.help_cannot_merge_traces')}
-            {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[0]}
-            <Shortcut ctrl={true} click={true} class="border" />
-            {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[1]}
-        {:else if mergeType === MergeType.CONTENTS && canMergeContents}
-            {i18n._('toolbar.merge.help_merge_contents')}
-        {:else if mergeType === MergeType.CONTENTS && !canMergeContents}
-            {i18n._('toolbar.merge.help_cannot_merge_contents')}
-            {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[0]}
-            <Shortcut ctrl={true} click={true} class="border" />
-            {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[1]}
+{#if props.mobile && $mergeStep === 'files'}
+    <div class="w-full max-w-80 {props.class ?? ''}">
+        <MergeFileList />
+    </div>
+{:else}
+    <div class="flex flex-col gap-3 w-full max-w-80 {props.class ?? ''}">
+        <RadioGroup.Root bind:value={mergeType}>
+            <Label class="flex flex-row items-center gap-1.5 leading-5">
+                <RadioGroup.Item value={MergeType.TRACES} />
+                {i18n._('toolbar.merge.merge_traces')}
+            </Label>
+            <Label class="flex flex-row items-center gap-1.5 leading-5">
+                <RadioGroup.Item value={MergeType.CONTENTS} />
+                {i18n._('toolbar.merge.merge_contents')}
+            </Label>
+        </RadioGroup.Root>
+        {#if mergeType === MergeType.TRACES && hasTimes}
+            <div class="flex flex-row items-center gap-1.5">
+                <Checkbox id="remove-gaps" bind:checked={removeGaps} />
+                <Label for="remove-gaps">{i18n._('toolbar.merge.remove_gaps')}</Label>
+            </div>
         {/if}
-    </Help>
-</div>
+        <Button
+            variant="outline"
+            class="whitespace-normal h-fit min-h-8 py-1"
+            disabled={(mergeType === MergeType.TRACES && !canMergeTraces) ||
+                (mergeType === MergeType.CONTENTS && !canMergeContents)}
+            onclick={() => {
+                engine.merge(
+                    mergeType === MergeType.TRACES ? 'connect' : 'group',
+                    mergeType === MergeType.TRACES && hasTimes && removeGaps
+                );
+            }}
+        >
+            <Group size="16" class="shrink-0" />
+            {i18n._('toolbar.merge.merge_selection')}
+        </Button>
+        <Help link={getURLForLanguage(i18n.lang, '/help/toolbar/merge')}>
+            {#if mergeType === MergeType.TRACES && canMergeTraces}
+                {i18n._('toolbar.merge.help_merge_traces')}
+            {:else if mergeType === MergeType.TRACES && !canMergeTraces}
+                {i18n._('toolbar.merge.help_cannot_merge_traces')}
+                {#if !props.mobile}
+                    {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[0]}
+                    <Shortcut ctrl={true} click={true} class="border" />
+                    {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[1]}
+                {/if}
+            {:else if mergeType === MergeType.CONTENTS && canMergeContents}
+                {i18n._('toolbar.merge.help_merge_contents')}
+            {:else if mergeType === MergeType.CONTENTS && !canMergeContents}
+                {i18n._('toolbar.merge.help_cannot_merge_contents')}
+                {#if !props.mobile}
+                    {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[0]}
+                    <Shortcut ctrl={true} click={true} class="border" />
+                    {i18n._('toolbar.merge.selection_tip').split('{KEYBOARD_SHORTCUT}')[1]}
+                {/if}
+            {/if}
+        </Help>
+    </div>
+{/if}

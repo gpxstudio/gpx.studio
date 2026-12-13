@@ -26,7 +26,8 @@
     import { createFile, createRouteFile, openFiles } from '$lib/actions/file-actions';
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { engine } from '$lib/engine';
-    import { currentTool, tools } from '$lib/components/toolbar/tools';
+    import { currentTool, Tool, tools } from '$lib/components/toolbar/tools';
+    import { mergeStep } from './merge';
     import ToolControls from './ToolControls.svelte';
     import { mapButtonClass } from './tool-layout';
     import { boundsManager } from '$lib/state/bounds';
@@ -51,6 +52,8 @@
                     if (editing) {
                         editMetadata.current = false;
                         editStyle.current = false;
+                    } else if ($currentTool === Tool.MERGE && $mergeStep === 'options') {
+                        $mergeStep = 'files';
                     } else if ($currentTool !== null) {
                         $currentTool = null;
                     } else {
