@@ -685,6 +685,19 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
         }
         buf.clear();
     }
+    // A file whose metadata has no name is named after its track or route, if it has only one
+    if gpx.info.name.is_empty() {
+        let mut names = gpx
+            .trk
+            .iter()
+            .map(|trk| &trk.info)
+            .chain(gpx.rte.iter().map(|rte| &rte.info));
+        if let (Some(info), None) = (names.next(), names.next())
+            && let Some(name) = &info.name
+        {
+            gpx.info.name = name.clone();
+        }
+    }
     Ok(gpx)
 }
 
@@ -726,6 +739,27 @@ mod tests {
         assert_eq!(wpt.cmt.as_deref(), Some("&"));
         assert_eq!(gpx.trk[0].info.name.as_deref(), Some("t & u"));
         assert_eq!(gpx.trk[0].trkseg[0][0].ele, 4.0);
+    }
+
+    #[test]
+    fn test_file_without_a_name_is_named_after_its_only_track_or_route() {
+        let name = |xml: &str| parse_text(xml).info.name;
+        assert_eq!(name("<gpx><trk><name>t</name></trk></gpx>"), "t");
+        assert_eq!(name("<gpx><rte><name>r</name></rte></gpx>"), "r");
+        // the name of the metadata has priority
+        assert_eq!(
+            name("<gpx><metadata><name>m</name></metadata><trk><name>t</name></trk></gpx>"),
+            "m"
+        );
+        // not when there are several
+        assert_eq!(
+            name("<gpx><trk><name>a</name></trk><trk><name>b</name></trk></gpx>"),
+            ""
+        );
+        assert_eq!(
+            name("<gpx><rte><name>r</name></rte><trk><name>t</name></trk></gpx>"),
+            ""
+        );
     }
 
     #[test]
