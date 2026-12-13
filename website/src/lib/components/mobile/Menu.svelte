@@ -19,6 +19,7 @@
         PaintBucket,
         Plus,
         Settings,
+        Trash2,
         Wrench,
     } from '@lucide/svelte';
     import SettingsPage from './Settings.svelte';
@@ -82,9 +83,15 @@
                                 <Plus size="16" />
                                 {i18n._('menu.new_route_file')}
                             </DropdownMenu.Item>
+                            <DropdownMenu.Separator />
                             <DropdownMenu.Item onclick={openFiles}>
                                 <FolderOpen size="16" />
                                 {i18n._('menu.open')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Separator />
+                            <DropdownMenu.Item onclick={() => engine.deleteAll()}>
+                                <FileX size="16" />
+                                {i18n._('menu.delete_all')}
                             </DropdownMenu.Item>
                         {:else}
                             <DropdownMenu.Item
@@ -124,12 +131,8 @@
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator />
                             <DropdownMenu.Item onclick={() => engine.delete()}>
-                                <FileX size="16" />
+                                <Trash2 size="16" />
                                 {i18n._('menu.delete')}
-                            </DropdownMenu.Item>
-                            <DropdownMenu.Item onclick={() => engine.deleteAll()}>
-                                <FileX size="16" />
-                                {i18n._('menu.delete_all')}
                             </DropdownMenu.Item>
                         {/if}
                     </DropdownMenu.Group>
