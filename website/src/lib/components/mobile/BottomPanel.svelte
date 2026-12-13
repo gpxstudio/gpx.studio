@@ -6,7 +6,11 @@
     import CropSlider from '$lib/components/toolbar/tools/scissors/CropSlider.svelte';
     import { mobileToolLayout } from './tool-layout';
     import { settings } from '$lib/state/settings';
-    import { hoveredPoint, slicedStatistics } from '$lib/state/selection-statistics';
+    import {
+        hoveredPoint,
+        hoveredTrackpoint,
+        slicedStatistics,
+    } from '$lib/state/selection-statistics';
     import { engine } from '$lib/engine';
     import MetadataForm from '$lib/components/file-list/metadata/MetadataForm.svelte';
     import StyleForm from '$lib/components/file-list/style/StyleForm.svelte';
@@ -77,6 +81,7 @@
                         statistics={engine.statistics}
                         {slicedStatistics}
                         {hoveredPoint}
+                        {hoveredTrackpoint}
                         {additionalDatasets}
                         {elevationFill}
                     />

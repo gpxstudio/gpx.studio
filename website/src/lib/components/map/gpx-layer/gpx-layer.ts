@@ -422,6 +422,19 @@ export class GPXLayer {
         return undefined;
     }
 
+    /** Whether a segment of the selection is under the pointer, in any layer. */
+    tapsSelection(e: MapLayerMouseEvent): boolean {
+        const ids = get(engine.statistics).segments?.ids;
+        if (!ids) {
+            return false;
+        }
+        return (
+            get(map)
+                ?.queryRenderedFeatures(e.point)
+                .some(({ properties }) => ids.includes(properties?.segmentId)) ?? false
+        );
+    }
+
     layerOnClick(e: MapLayerMouseEvent) {
         const properties = e.features![0].properties!;
         const { routeId, trackId, segmentId } = properties;
@@ -447,6 +460,20 @@ export class GPXLayer {
 
             splitAtPoint(segmentId, { lng: e.lngLat.lng, lat: e.lngLat.lat });
             return;
+        }
+
+        // without hover (touch screens), tapping the selection shows the trackpoint on the
+        // elevation profile, as hovering it does with a mouse, until the map is touched again
+        if (get(currentTool) === null && !window.matchMedia('(hover: hover)').matches) {
+            const index = this.selectedTrackpointAt(e);
+            if (index !== undefined) {
+                hoveredTrackpoint.set(index);
+                return;
+            }
+            // the layers of the other files under the tap get it too: they leave the selection
+            if (this.tapsSelection(e)) {
+                return;
+            }
         }
 
         const mode = e.originalEvent.ctrlKey || e.originalEvent.metaKey ? 'add' : 'replace';
