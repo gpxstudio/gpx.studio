@@ -767,10 +767,7 @@ export class ElevationProfile {
         if (!icon) {
             icon = new Image();
             icon.onload = () => this._chart?.draw();
-            const svg = getSvgForSymbol(key || undefined).replace(
-                '<svg ',
-                `<svg width="${2 * MARKER_SIZE}" height="${2 * MARKER_SIZE}" `
-            );
+            const svg = getSvgForSymbol(key || undefined, undefined, 2 * MARKER_SIZE);
             icon.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
             this._icons.set(key, icon);
         }
