@@ -11,7 +11,7 @@ import { waypointPopup } from './gpx-layer-popup';
 import { closestPointIndexIn } from '$lib/geo/closest-point';
 import { getElevation, loadSVGIcon } from '$lib/utils';
 import { selectedWaypoint } from '$lib/components/toolbar/tools/waypoint/waypoint';
-import { getSvgForSymbol, getSymbolKey } from '$lib/data/symbols';
+import { getSvgForSymbol, getSymbolKey, WAYPOINT_MARKER_SIZE } from '$lib/data/symbols';
 import { engine, type FileState, type Selection } from '$lib/engine';
 import { isCovered, hasSelectionWithin, type FileTreeNode } from '$lib/engine/selection-helpers';
 import { isSegmentHidden, isWaypointHidden } from '$lib/engine/file-visibility';
@@ -227,7 +227,7 @@ export class GPXLayer {
                         source: this.fileId + '-waypoints',
                         layout: {
                             'icon-image': ['get', 'icon'],
-                            'icon-size': 0.3,
+                            'icon-size': WAYPOINT_MARKER_SIZE / 100,
                             'icon-anchor': 'bottom',
                             'icon-padding': 0,
                             'icon-allow-overlap': true,

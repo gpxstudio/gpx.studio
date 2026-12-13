@@ -140,10 +140,20 @@ export function getSymbolKey(value: string | undefined): string | undefined {
     }
 }
 
-/** The marker of a waypoint on the map, with the icon of its symbol, as an SVG. */
-export function getSvgForSymbol(symbol?: string | undefined, layerColor?: string | undefined) {
+/** Size (px) of the marker of a waypoint on the map. */
+export const WAYPOINT_MARKER_SIZE = 30;
+
+/**
+ * The marker of a waypoint on the map, with the icon of its symbol, as an SVG of `size` px (without
+ * its own size, Firefox draws it as 300x150 on a canvas, which squashes it).
+ */
+export function getSvgForSymbol(
+    symbol?: string | undefined,
+    layerColor?: string | undefined,
+    size: number = 100
+) {
     const symbolSvg = symbol ? symbols[symbol]?.iconSvg : undefined;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">
     ${
         layerColor
             ? SquareSvg.replace('width="24"', 'width="12"')

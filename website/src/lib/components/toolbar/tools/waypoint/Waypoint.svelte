@@ -17,7 +17,7 @@
     import { map } from '$lib/components/map/map';
     import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
     import { Marker, type MapMouseEvent } from 'maplibre-gl';
-    import { getSvgForSymbol } from '$lib/data/symbols';
+    import { getSvgForSymbol, WAYPOINT_MARKER_SIZE } from '$lib/data/symbols';
 
     let props: {
         class?: string;
@@ -148,11 +148,11 @@
             if ($map && coordinatesValid) {
                 if (marker) {
                     marker.setLngLat([longitude, latitude]).getElement().innerHTML =
-                        getSvgForSymbol(symbolKey);
+                        getSvgForSymbol(symbolKey, undefined, WAYPOINT_MARKER_SIZE);
                 } else {
                     let element = document.createElement('div');
-                    element.classList.add('w-8', 'h-8');
-                    element.innerHTML = getSvgForSymbol(symbolKey);
+                    element.style.width = element.style.height = `${WAYPOINT_MARKER_SIZE}px`;
+                    element.innerHTML = getSvgForSymbol(symbolKey, undefined, WAYPOINT_MARKER_SIZE);
                     marker = new Marker({
                         element,
                         anchor: 'bottom',
