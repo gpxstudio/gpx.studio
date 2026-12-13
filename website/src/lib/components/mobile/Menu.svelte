@@ -1,9 +1,7 @@
 <script lang="ts">
     import Export from '$lib/components/export/Export.svelte';
     import { exportState, ExportState } from '$lib/components/export/utils.svelte';
-    import MetadataDialog from '$lib/components/file-list/metadata/MetadataDialog.svelte';
     import { editMetadata } from '$lib/components/file-list/metadata/utils.svelte';
-    import StyleDialog from '$lib/components/file-list/style/StyleDialog.svelte';
     import { editStyle } from '$lib/components/file-list/style/utils.svelte';
     import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
     import { Button } from '$lib/components/ui/button/index.js';
@@ -30,8 +28,12 @@
     import ToolControls from './ToolControls.svelte';
     import { mapButtonClass } from './tool-layout';
     import { boundsManager } from '$lib/state/bounds';
+    import { editTarget } from './edit-target';
 
     const { selection } = engine;
+
+    // the metadata or the style shown in the bottom panel
+    let editing = $derived(editMetadata.current || editStyle.current);
 
     let settingsOpen = $state(false);
 </script>
@@ -44,7 +46,10 @@
                 size="icon-lg"
                 class={mapButtonClass}
                 onclick={() => {
-                    if ($currentTool !== null) {
+                    if (editing) {
+                        editMetadata.current = false;
+                        editStyle.current = false;
+                    } else if ($currentTool !== null) {
                         $currentTool = null;
                     } else {
                         engine.select([]);
@@ -54,7 +59,7 @@
                 <ChevronLeft />
             </Button>
         {/if}
-        {#if $currentTool === null}
+        {#if $currentTool === null && !editing}
             <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                     class={buttonVariants({
@@ -77,11 +82,17 @@
                                 {i18n._('menu.open')}
                             </DropdownMenu.Item>
                         {:else}
-                            <DropdownMenu.Item onclick={() => (editMetadata.current = true)}>
+                            <DropdownMenu.Item
+                                disabled={!editTarget($selection, 'metadata')}
+                                onclick={() => (editMetadata.current = true)}
+                            >
                                 <Info size="16" />
                                 {i18n._('menu.metadata.button')}
                             </DropdownMenu.Item>
-                            <DropdownMenu.Item onclick={() => (editStyle.current = true)}>
+                            <DropdownMenu.Item
+                                disabled={!editTarget($selection, 'style')}
+                                onclick={() => (editStyle.current = true)}
+                            >
                                 <PaintBucket size="16" />
                                 {i18n._('menu.style.button')}
                             </DropdownMenu.Item>
@@ -111,7 +122,7 @@
                 </DropdownMenu.Content>
             </DropdownMenu.Root>
         {/if}
-        {#if $selection.type !== 'empty' && $currentTool === null}
+        {#if $selection.type !== 'empty' && $currentTool === null && !editing}
             <DropdownMenu.Root>
                 <DropdownMenu.Trigger
                     class={buttonVariants({
@@ -162,6 +173,4 @@
 
 <SettingsPage bind:open={settingsOpen} />
 
-<!-- <MetadataDialog bind:open={editMetadata.current} {fileState} {node} />
-<StyleDialog bind:open={editStyle.current} {fileState} {node} /> -->
 <Export />
