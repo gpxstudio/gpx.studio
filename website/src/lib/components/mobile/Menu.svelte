@@ -9,7 +9,9 @@
     import {
         ChevronLeft,
         CircleEllipsis,
+        Copy,
         Download,
+        FileX,
         FolderOpen,
         Info,
         List,
@@ -17,11 +19,10 @@
         PaintBucket,
         Plus,
         Settings,
-        Trash2,
         Wrench,
     } from '@lucide/svelte';
     import SettingsPage from './Settings.svelte';
-    import { createFile, openFiles } from '$lib/actions/file-actions';
+    import { createFile, createRouteFile, openFiles } from '$lib/actions/file-actions';
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { engine } from '$lib/engine';
     import { currentTool, tools } from '$lib/components/toolbar/tools';
@@ -77,6 +78,10 @@
                                 <Plus size="16" />
                                 {i18n._('menu.new_file')}
                             </DropdownMenu.Item>
+                            <DropdownMenu.Item onclick={createRouteFile}>
+                                <Plus size="16" />
+                                {i18n._('menu.new_route_file')}
+                            </DropdownMenu.Item>
                             <DropdownMenu.Item onclick={openFiles}>
                                 <FolderOpen size="16" />
                                 {i18n._('menu.open')}
@@ -97,6 +102,11 @@
                                 {i18n._('menu.style.button')}
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator />
+                            <DropdownMenu.Item onclick={() => engine.duplicate()}>
+                                <Copy size="16" />
+                                {i18n._('menu.duplicate')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Separator />
                             <DropdownMenu.Item
                                 onclick={() => {
                                     boundsManager.centerMapOnSelection();
@@ -114,8 +124,12 @@
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator />
                             <DropdownMenu.Item onclick={() => engine.delete()}>
-                                <Trash2 size="16" />
+                                <FileX size="16" />
                                 {i18n._('menu.delete')}
+                            </DropdownMenu.Item>
+                            <DropdownMenu.Item onclick={() => engine.deleteAll()}>
+                                <FileX size="16" />
+                                {i18n._('menu.delete_all')}
                             </DropdownMenu.Item>
                         {/if}
                     </DropdownMenu.Group>
