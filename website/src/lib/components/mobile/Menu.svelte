@@ -32,7 +32,7 @@
     import { boundsManager } from '$lib/state/bounds';
     import { editTarget } from './edit-target';
 
-    const { selection } = engine;
+    const { selection, files } = engine;
 
     // the metadata or the style shown in the bottom panel
     let editing = $derived(editMetadata.current || editStyle.current);
@@ -89,7 +89,10 @@
                                 {i18n._('menu.open')}
                             </DropdownMenu.Item>
                             <DropdownMenu.Separator />
-                            <DropdownMenu.Item onclick={() => engine.deleteAll()}>
+                            <DropdownMenu.Item
+                                onclick={() => engine.deleteAll()}
+                                disabled={$files.size === 0}
+                            >
                                 <FileX size="16" />
                                 {i18n._('menu.delete_all')}
                             </DropdownMenu.Item>
