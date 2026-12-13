@@ -8,7 +8,7 @@
     import Help from '$lib/components/Help.svelte';
     import { onDestroy, onMount, untrack } from 'svelte';
     import { getURLForLanguage } from '$lib/utils';
-    import { MapPin, CircleX, Save } from '@lucide/svelte';
+    import { MapPin, CircleX, Save, Trash2 } from '@lucide/svelte';
     import { getSymbolKey, symbols } from '$lib/data/symbols';
     import { engine } from '$lib/engine';
     import { selectionSize } from '$lib/engine/selection-helpers';
@@ -18,6 +18,7 @@
     import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
     import { Marker, type MapMouseEvent } from 'maplibre-gl';
     import { getSvgForSymbol, WAYPOINT_MARKER_SIZE } from '$lib/data/symbols';
+    import { waypointPopup } from '$lib/components/map/gpx-layer/gpx-layer-popup';
 
     let props: {
         class?: string;
@@ -122,6 +123,15 @@
         }
 
         reset();
+    }
+
+    function deleteWaypoint() {
+        const target = $selectedWaypoint;
+        if (target) {
+            engine.deleteWaypoint(target.fileId, target.id);
+            waypointPopup?.hide();
+            selectedWaypoint.reset();
+        }
     }
 
     function setCoordinates(e: MapMouseEvent) {
@@ -300,6 +310,16 @@
                 {i18n._('toolbar.waypoint.create')}
             {/if}
         </Button>
+        {#if $selectedWaypoint}
+            <Button
+                variant="outline"
+                size="icon"
+                aria-label={i18n._('menu.delete')}
+                onclick={deleteWaypoint}
+            >
+                <Trash2 size="16" />
+            </Button>
+        {/if}
         <Button variant="outline" size="icon" onclick={reset}>
             <CircleX size="16" />
         </Button>
