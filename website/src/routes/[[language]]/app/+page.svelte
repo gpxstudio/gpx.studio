@@ -16,6 +16,7 @@
     import LargeScreen from '$lib/components/LargeScreen.svelte';
     import SmallScreen from '$lib/components/SmallScreen.svelte';
     import { resolve } from '$app/paths';
+    import { smallScreen } from '$lib/state/interface.svelte';
 
     const outdated = engine.outdated;
 
@@ -30,7 +31,12 @@
         }
     });
 
+    // the interface depends on the size of the screen, which the page, prerendered, does not know:
+    // it is shown once in the browser
+    let mounted = $state(false);
+
     onMount(async () => {
+        mounted = true;
         // files that the system opens with the app while it runs
         engine.onFilesOpened((ids) => boundsManager.fitBoundsOnLoad(ids));
         settings.connect(await engine.openStorage());
@@ -111,7 +117,13 @@
     </h2>
 </div>
 
-<SmallScreen />
+{#if mounted}
+    {#if smallScreen}
+        <SmallScreen />
+    {:else}
+        <LargeScreen />
+    {/if}
+{/if}
 
 <AlertDialog.Root open={$outdated}>
     <AlertDialog.Content escapeKeydownBehavior="ignore" interactOutsideBehavior="ignore">

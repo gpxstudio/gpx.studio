@@ -22,6 +22,7 @@ import { mapCursor, MapCursorState } from '$lib/state/map-cursor';
 import { ANCHOR_LAYER_KEY } from '$lib/components/map/style';
 import { hoveredTrackpoint } from '$lib/state/selection-statistics';
 import { addToMerge, mergeStep } from '$lib/components/mobile/merge';
+import { canHover, smallScreen } from '$lib/state/interface.svelte';
 
 const { directionMarkers, treeFileView, defaultOpacity, defaultWidth } = settings;
 
@@ -465,7 +466,7 @@ export class GPXLayer {
 
         // without hover (touch screens), tapping the selection shows the trackpoint on the
         // elevation profile, as hovering it does with a mouse, until the map is touched again
-        if (get(currentTool) === null && !window.matchMedia('(hover: hover)').matches) {
+        if (get(currentTool) === null && !canHover.current) {
             const index = this.selectedTrackpointAt(e);
             if (index !== undefined) {
                 hoveredTrackpoint.set(index);
@@ -477,9 +478,9 @@ export class GPXLayer {
             }
         }
 
-        // without hover (touch screens), the files tapped with the merge tool, while they are
+        // in the small screen interface, the files tapped with the merge tool, while they are
         // chosen, are added at the end of the list of the files to merge: only the file on top is
-        if (get(currentTool) === Tool.MERGE && !window.matchMedia('(hover: hover)').matches) {
+        if (get(currentTool) === Tool.MERGE && smallScreen) {
             const top = get(map)
                 ?.queryRenderedFeatures(e.point)
                 .find(({ properties }) => properties?.segmentId !== undefined);
