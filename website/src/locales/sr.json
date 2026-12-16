@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Napravi svoju mapu",
-        "maptiler_key": "Ključ MapTiler-a (opciono, potreban samo za MapTiler mape)",
         "file_urls": "URL-ovi datoteka (razdvojeni zarezima)",
         "drive_ids": "Id datoteke sa Google diska (razdvojeni zarezima)",
         "basemap": "Osnovna mapa",
