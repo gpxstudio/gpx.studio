@@ -1164,14 +1164,10 @@ const OPEN_SATELLITE_FALLBACK_PROTOCOL = 'opensat-fallback';
 const fallbackAttribution =
     '<a href="https://stadiamaps.com/attribution/" target="_blank">© Stadia Maps</a> © CNES, Distribution Airbus DS, © Airbus DS, © PlanetObserver (Contains Copernicus Data)';
 
-/** The key of Stadia Maps, set for the production build: localhost needs none. */
-const stadiaMapsKey: string | undefined = import.meta.env?.PUBLIC_STADIA_MAPS_KEY;
-
-/** The imagery of Stadia Maps, without labels, in tiles of 512 pixels. */
-const fallbackUrl = xyz(
-    'https://tiles.stadiamaps.com/data/imagery/{z}/{x}/{y}.jpg' +
-        (stadiaMapsKey ? `?api_key=${stadiaMapsKey}` : '')
-);
+/**
+ * The imagery of Stadia Maps, without labels, in tiles of 512 pixels.
+ */
+const fallbackUrl = xyz('https://tiles.stadiamaps.com/data/imagery/{z}/{x}/{y}.jpg');
 
 /**
  * Whether the tile of 512 pixels of the fallback is seen somewhere: whether one of the four
