@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Maak je eigen kaart",
-        "maptiler_key": "MapTiler sleutel (optioneel, alleen vereist voor MapTiler kaarten)",
         "file_urls": "Bestands URL's (komma gescheiden)",
         "drive_ids": "Google Drive bestand ID's (gescheiden door komma's)",
         "basemap": "Basiskaart",
