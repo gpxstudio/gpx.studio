@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Utwórz własną mapę",
-        "maptiler_key": "MapTiler key (optional, only required for MapTiler maps)",
         "file_urls": "Adres URL do pliku (rozdzielonego przecinkami)",
         "drive_ids": "ID pliku na Google Drive (rozdzielonego przecinkami)",
         "basemap": "Mapa bazowa",

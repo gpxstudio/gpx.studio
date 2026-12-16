@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Создайте свою собственную карту",
-        "maptiler_key": "MapTiler key (optional, only required for MapTiler maps)",
         "file_urls": "URL-адреса файлов (разделенные запятыми)",
         "drive_ids": "Идентификаторы файлов Google Диска (разделенные запятыми)",
         "basemap": "Основная карта",
