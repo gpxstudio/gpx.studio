@@ -36,9 +36,15 @@ export class MapLibreGLMap {
         return this._mapStore.subscribe(run, invalidate);
     }
 
-    init(language: string, hash: boolean, geocoder: boolean, geolocate: boolean) {
+    init(
+        language: string,
+        hash: boolean,
+        geocoder: boolean,
+        geolocate: boolean,
+        embedded: boolean
+    ) {
         maplibregl.setWorkerUrl(workerUrl);
-        registerOpenSatelliteProtocol();
+        registerOpenSatelliteProtocol(!embedded);
         this._styleManager = new StyleManager(this._mapStore);
         // MapLibre gives Safari more workers, but only recognizes it by its user agent: not
         // WebKit in the desktop app, where the data of the sources was then processed one source

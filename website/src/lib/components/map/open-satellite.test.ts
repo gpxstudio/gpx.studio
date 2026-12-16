@@ -9,6 +9,7 @@ import {
     fallbackNeeded,
     planTile,
     trackOpenSatelliteAttribution,
+    useCommercialFallback,
     type CountryTiles,
 } from './open-satellite';
 
@@ -611,6 +612,58 @@ describe('attributionsOf', () => {
             fallback: FALLBACK,
         });
     });
+});
+
+describe('without the commercial fallback, as on embedded maps', () => {
+    /** Runs the test without the fallback, then uses it again for the other tests. */
+    const withoutFallback = (test: () => Promise<void>) => async () => {
+        useCommercialFallback(false);
+        try {
+            await test();
+        } finally {
+            useCommercialFallback(true);
+        }
+    };
+
+    it(
+        'takes a tile of land far from every country from the imagery of the whole world',
+        withoutFallback(async () => {
+            const { tiles } = savedTiles();
+            // London
+            assert.deepEqual(await plan(tile(-0.12, 51.5, 14), tiles), {
+                parts: [],
+                fallback: true,
+                world: 'all',
+            });
+        })
+    );
+
+    it(
+        'takes a tile from the imagery of the whole world while the tileset cannot be reached',
+        withoutFallback(async () => {
+            const unreachable: CountryTiles = async () => {
+                throw new Error('offline');
+            };
+            // Bern
+            assert.deepEqual(await plan(tile(7.45, 46.95, 14), unreachable), {
+                parts: [],
+                fallback: true,
+                world: 'all',
+            });
+        })
+    );
+
+    it(
+        'credits the imagery of the whole world in its place',
+        withoutFallback(async () => {
+            const { open, fallback } = await attributionsOf(
+                [tile(-0.12, 51.5, 14)].map(([z, x, y]) => ({ z, x, y })),
+                savedTiles().tiles
+            );
+            assert.equal(open.replace(/<[^>]*>/g, ''), 'IGN-F/Géoplateforme');
+            assert.equal(fallback, '');
+        })
+    );
 });
 
 describe('trackOpenSatelliteAttribution', () => {

@@ -9,11 +9,13 @@
         geolocate = true,
         geocoder = true,
         hash = true,
+        embedded = false,
         class: className = '',
     }: {
         geolocate?: boolean;
         geocoder?: boolean;
         hash?: boolean;
+        embedded?: boolean;
         class?: string;
     } = $props();
 
@@ -40,7 +42,7 @@
             language = 'en';
         }
 
-        map.init(language, hash, geocoder, geolocate);
+        map.init(language, hash, geocoder, geolocate, embedded);
     });
 
     onDestroy(() => {

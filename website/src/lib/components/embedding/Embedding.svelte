@@ -98,6 +98,7 @@
             geocoder={false}
             geolocate={true}
             hash={useHash}
+            embedded
         />
         <OpenIn files={options.files} ids={options.ids} />
         <LayerControl />

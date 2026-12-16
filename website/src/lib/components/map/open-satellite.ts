@@ -13,8 +13,8 @@ import { inDesktopApp } from '$lib/engine/backend';
  *   transparent;
  * - below, the commercial fallback, whose tiles are only fetched where the open imagery leaves
  *   land to see.
- * In the desktop app, there is no commercial fallback: IGN's imagery of the whole world fills all
- * that the countries leave, on land too.
+ * In the desktop app and on embedded maps, there is no commercial fallback: IGN's imagery of the
+ * whole world fills all that the countries leave, on land too.
  */
 
 const OPEN_SATELLITE_PROTOCOL = 'opensat';
@@ -500,6 +500,16 @@ const COUNTRIES_ZOOM = 12;
 const onHttps = typeof location === 'undefined' || location.protocol === 'https:';
 /** In the desktop app, the tiles of the sources that are `httpsOnly` are fetched by its process. */
 const desktop = inDesktopApp();
+/**
+ * Whether the commercial fallback fills what the countries leave on land: not in the desktop app,
+ * nor on embedded maps, where the imagery of the whole world does.
+ */
+let commercialFallback = !desktop;
+
+/** Leaves out the commercial fallback, or uses it again where it can be (not in the desktop app). */
+export function useCommercialFallback(use: boolean) {
+    commercialFallback = use && !desktop;
+}
 const sourceByCountry = new Map(
     sources
         .filter((source) => onHttps || desktop || !source.httpsOnly)
@@ -977,7 +987,7 @@ export async function planTile(
         return {
             parts: [],
             fallback: true,
-            world: desktop ? 'all' : 'none',
+            world: commercialFallback ? 'none' : 'all',
             land: [],
             seas: [],
         };
@@ -996,8 +1006,8 @@ export async function planTile(
     const fallback = land.area - covered > UNCOVERED_LAND;
     let fill: WorldFill = 'none';
     if (covered < TILE_AREA - TILE_SIZE) {
-        // in the desktop app, or where the countries cover the land, also on the land left
-        if (desktop || !fallback) fill = 'all';
+        // without the commercial fallback, or where the countries cover the land, also on the land left
+        if (!commercialFallback || !fallback) fill = 'all';
         else if (land.area < TILE_AREA - TILE_SIZE) fill = 'sea';
     }
     let seas: TilePlan['seas'] = [];
@@ -1065,8 +1075,8 @@ function drawImage(context: OffscreenCanvasRenderingContext2D, tile: TileImage) 
  * The tile of the layer of the open imagery: up to zoom 12, the imagery of the whole world, and
  * above, the imagery of each country clipped to its border, over that of the whole world at sea,
  * transparent elsewhere. What the source of a country does not give is taken from the commercial
- * fallback, whose layer below has nothing there. In the desktop app, both are taken from the
- * imagery of the whole world instead.
+ * fallback, whose layer below has nothing there. Without it, both are taken from the imagery of
+ * the whole world instead.
  */
 export async function loadTile(
     z: number,
@@ -1095,10 +1105,12 @@ export async function loadTile(
 
     const missing = images.some((image) => !image || image.holes);
     const worldImage =
-        fill !== 'none' || (desktop && missing) ? await fetchImage(world, z, x, y, signal) : null;
-    // what the sources do not give: in the desktop app, the imagery of the whole world; elsewhere,
-    // a quarter of the tile of 512 pixels of the commercial fallback at the zoom level below
-    const fallback = desktop
+        fill !== 'none' || (!commercialFallback && missing)
+            ? await fetchImage(world, z, x, y, signal)
+            : null;
+    // what the sources do not give: a quarter of the tile of 512 pixels of the commercial fallback
+    // at the zoom level below, or without it, the imagery of the whole world
+    const fallback = !commercialFallback
         ? worldImage
         : missing
           ? await fetchImage({ url: fallbackUrl, maxzoom: z - 1 }, z, x, y, signal)
@@ -1145,7 +1157,7 @@ export async function loadTile(
 }
 
 // The commercial fallback, in its own layer below, with its tiles of 512 pixels as they are (none
-// in the desktop app)
+// in the desktop app and on embedded maps)
 
 const OPEN_SATELLITE_FALLBACK_PROTOCOL = 'opensat-fallback';
 
@@ -1183,7 +1195,7 @@ export async function loadFallbackTile(
     y: number,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
-    if (desktop || !(await fallbackNeeded(z, x, y))) return transparentTile();
+    if (!commercialFallback || !(await fallbackNeeded(z, x, y))) return transparentTile();
     const response = await fetch(fallbackUrl(z, x, y), { signal });
     if (!response.ok) throw new Error(`No imagery for tile ${z}/${x}/${y}: ${response.status}`);
     return await response.arrayBuffer();
@@ -1196,8 +1208,8 @@ type TileId = { z: number; x: number; y: number };
 /**
  * The credits of the imagery of the tiles of 256 pixels, for the layer of the open imagery and
  * for the fallback. The fallback is credited above zoom 12 even where the countries cover
- * everything, as it also stands in for what their sources do not give. In the desktop app, the
- * imagery of the whole world stands in for it.
+ * everything, as it also stands in for what their sources do not give. Without it, the imagery of
+ * the whole world stands in for it.
  */
 export async function attributionsOf(
     tilesInView: TileId[],
@@ -1208,12 +1220,12 @@ export async function attributionsOf(
     const used = plans.flatMap((plan) => [...plan.parts, ...plan.seas].map((part) => part.source));
     const worldUsed =
         above.length < tilesInView.length ||
-        (desktop && above.length > 0) ||
+        (!commercialFallback && above.length > 0) ||
         plans.some((plan) => plan.world !== 'none');
     if (worldUsed) used.push(world);
     return {
         open: creditsOf(used),
-        fallback: above.length > 0 && !desktop ? fallbackAttribution : '',
+        fallback: above.length > 0 && commercialFallback ? fallbackAttribution : '',
     };
 }
 
@@ -1287,7 +1299,9 @@ function tileOf(url: string) {
     return match.slice(1).map(Number) as [number, number, number];
 }
 
-export function registerOpenSatelliteProtocol() {
+/** With or without the commercial fallback: embedded maps leave it out. */
+export function registerOpenSatelliteProtocol(commercialFallback: boolean) {
+    useCommercialFallback(commercialFallback);
     maplibregl.addProtocol(OPEN_SATELLITE_PROTOCOL, async (params, abortController) => {
         const [z, x, y] = tileOf(params.url);
         return { data: await loadTile(z, x, y, abortController.signal) };
