@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Készítse el saját térképét",
-        "maptiler_key": "MapTiler kulcs (opcionális, csak MapTiler térképhez szükséges)",
         "file_urls": "Fájl elérési URL-ek (vesszővel elválasztva)",
         "drive_ids": "Google Drive ID-ik (a fájlazonosítók vesszővel elválasztva)",
         "basemap": "Alap térkép",
