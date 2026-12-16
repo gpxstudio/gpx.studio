@@ -22,8 +22,6 @@ cd wasm && wasm-pack build --target bundler && cd ..
 npm install --prefix website
 ```
 
-For the MapTiler layers, add your key to `website/.env`, as explained in the [main README](../README.md#running-the-website).
-
 ### Running the app
 
 ```bash

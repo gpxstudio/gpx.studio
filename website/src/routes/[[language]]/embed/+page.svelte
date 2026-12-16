@@ -19,8 +19,8 @@
             return;
         }
         embeddingOptions = getMergedEmbeddingOptions(options);
-        if (embeddingOptions.key === '' && embeddingOptions.basemap === 'satellite') {
-            embeddingOptions.basemap = 'libertyTopo';
+        if (embeddingOptions.basemap === 'satellite') {
+            embeddingOptions.basemap = 'libertySatellite';
         }
     });
 </script>

@@ -1072,7 +1072,6 @@ export async function loadTile(
     z: number,
     x: number,
     y: number,
-    maptilerKey: string,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
     if (z <= world.maxzoom) {
@@ -1102,7 +1101,7 @@ export async function loadTile(
     const fallback = desktop
         ? worldImage
         : missing
-          ? await fetchImage({ url: fallbackUrl(maptilerKey), maxzoom: z - 1 }, z, x, y, signal)
+          ? await fetchImage({ url: fallbackUrl, maxzoom: z - 1 }, z, x, y, signal)
           : null;
     // the imagery of the countries at sea, near their coast
     const atSea = await Promise.all(
@@ -1151,10 +1150,16 @@ export async function loadTile(
 const OPEN_SATELLITE_FALLBACK_PROTOCOL = 'opensat-fallback';
 
 const fallbackAttribution =
-    '<a href="https://www.maptiler.com/copyright/" target="_blank">© MapTiler</a>';
+    '<a href="https://stadiamaps.com/attribution/" target="_blank">© Stadia Maps</a> © CNES, Distribution Airbus DS, © Airbus DS, © PlanetObserver (Contains Copernicus Data)';
 
-const fallbackUrl = (maptilerKey: string) =>
-    xyz(`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${maptilerKey}`);
+/** The key of Stadia Maps, set for the production build: localhost needs none. */
+const stadiaMapsKey: string | undefined = import.meta.env?.PUBLIC_STADIA_MAPS_KEY;
+
+/** The imagery of Stadia Maps, without labels, in tiles of 512 pixels. */
+const fallbackUrl = xyz(
+    'https://tiles.stadiamaps.com/data/imagery/{z}/{x}/{y}.jpg' +
+        (stadiaMapsKey ? `?api_key=${stadiaMapsKey}` : '')
+);
 
 /**
  * Whether the tile of 512 pixels of the fallback is seen somewhere: whether one of the four
@@ -1176,11 +1181,10 @@ export async function loadFallbackTile(
     z: number,
     x: number,
     y: number,
-    maptilerKey: string,
     signal: AbortSignal
 ): Promise<ArrayBuffer | ImageBitmap> {
     if (desktop || !(await fallbackNeeded(z, x, y))) return transparentTile();
-    const response = await fetch(fallbackUrl(maptilerKey)(z, x, y), { signal });
+    const response = await fetch(fallbackUrl(z, x, y), { signal });
     if (!response.ok) throw new Error(`No imagery for tile ${z}/${x}/${y}: ${response.status}`);
     return await response.arrayBuffer();
 }
@@ -1283,15 +1287,13 @@ function tileOf(url: string) {
     return match.slice(1).map(Number) as [number, number, number];
 }
 
-export function registerOpenSatelliteProtocol(maptilerKey: string) {
+export function registerOpenSatelliteProtocol() {
     maplibregl.addProtocol(OPEN_SATELLITE_PROTOCOL, async (params, abortController) => {
         const [z, x, y] = tileOf(params.url);
-        return { data: await loadTile(z, x, y, maptilerKey, abortController.signal) };
+        return { data: await loadTile(z, x, y, abortController.signal) };
     });
     maplibregl.addProtocol(OPEN_SATELLITE_FALLBACK_PROTOCOL, async (params, abortController) => {
         const [z, x, y] = tileOf(params.url);
-        return {
-            data: await loadFallbackTile(z, x, y, maptilerKey, abortController.signal),
-        };
+        return { data: await loadFallbackTile(z, x, y, abortController.signal) };
     });
 }

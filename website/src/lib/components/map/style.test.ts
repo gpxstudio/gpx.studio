@@ -56,7 +56,7 @@ function setUp(fake: ReturnType<typeof fakeMap>) {
         return tree;
     });
     const store = writable<MapLibreMap | null>(null);
-    const manager = new StyleManager(store, '');
+    const manager = new StyleManager(store);
     store.set(fake as unknown as MapLibreMap);
     return manager;
 }
@@ -141,7 +141,7 @@ describe('StyleManager, with the style URL of an extension', () => {
             return tree;
         });
         const store = writable<MapLibreMap | null>(null);
-        const manager = new StyleManager(store, '');
+        const manager = new StyleManager(store);
         store.set(fakeMap() as unknown as MapLibreMap);
         await manager.updateOverlays();
         assert.ok(!urls.includes(URL_A));
@@ -211,7 +211,7 @@ describe('StyleManager, with the style URL of an extension', () => {
         });
         const fake = fakeMap();
         const store = writable<MapLibreMap | null>(null);
-        const manager = new StyleManager(store, '');
+        const manager = new StyleManager(store);
         store.set(fake as unknown as MapLibreMap);
         await manager.updateOverlays();
         assert.ok(fake.sources.has('tiles'));

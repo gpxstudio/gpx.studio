@@ -47,6 +47,7 @@ export default defineConfig({
         wasm(),
         sveltekit(),
     ],
+    envPrefix: 'PUBLIC_',
     ssr: {
         // their main entry is UMD, which has no named exports in Node: bundle their ESM build instead
         noExternal: ['mapillary-js', 'sortablejs'],

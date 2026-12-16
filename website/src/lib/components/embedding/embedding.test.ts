@@ -38,9 +38,9 @@ describe('embedding options', () => {
     });
 
     it('take a list or a null as a value, not as a group', () => {
-        const merged = getMergedEmbeddingOptions({ ids: ['a', 'b'], key: null });
+        const merged = getMergedEmbeddingOptions({ ids: ['a', 'b'], files: null });
         assert.deepEqual(merged.ids, ['a', 'b']);
-        assert.equal(merged.key, null);
+        assert.equal(merged.files, null);
     });
 
     it('are cleaned of what is a default', () => {
@@ -52,16 +52,6 @@ describe('embedding options', () => {
         assert.deepEqual(getCleanedEmbeddingOptions(defaultEmbeddingOptions), {});
         // merging what was cleaned gives the options back
         assert.deepEqual(getMergedEmbeddingOptions(getCleanedEmbeddingOptions(options)), options);
-    });
-
-    it('are cleaned of the key of the site, and keep the key of the user', () => {
-        assert.deepEqual(
-            getCleanedEmbeddingOptions({ ...defaultEmbeddingOptions, key: 'test-key' }),
-            {}
-        );
-        assert.deepEqual(getCleanedEmbeddingOptions({ ...defaultEmbeddingOptions, key: 'mine' }), {
-            key: 'mine',
-        });
     });
 
     it('are not changed by cleaning them', () => {
@@ -99,14 +89,13 @@ describe('options of the old embedding', () => {
     const convert = (query: string) => convertOldEmbeddingOptions(new URLSearchParams(query));
 
     it('are converted to the new ones', () => {
-        assert.deepEqual(convert(''), { key: 'test-key', files: [], ids: [] });
+        assert.deepEqual(convert(''), { files: [], ids: [] });
         assert.deepEqual(
             convert(
                 'source=otm&imperial&running&distance&direction&slope&state=' +
                     encodeURIComponent(JSON.stringify({ ids: ['a'], urls: ['https://x/y.gpx'] }))
             ),
             {
-                key: 'test-key',
                 files: ['https://x/y.gpx'],
                 ids: ['a'],
                 basemap: 'openTopoMap',
@@ -127,7 +116,7 @@ describe('options of the old embedding', () => {
     });
 
     it('ignore a state that is not valid', () => {
-        const empty = { key: 'test-key', files: [], ids: [] };
+        const empty = { files: [], ids: [] };
         assert.deepEqual(convert('state=%7Bbroken'), empty);
         assert.deepEqual(convert('state=null'), empty);
         assert.deepEqual(convert('state=42'), empty);

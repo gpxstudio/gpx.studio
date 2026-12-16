@@ -138,10 +138,6 @@ jobs:
             - name: Install dependencies for website
               run: npm install --prefix website
 
-            # the key would be readable in the app: it is left empty, so only the MapTiler layer fails
-            - name: Create env file
-              run: echo "PUBLIC_MAPTILER_KEY=" >> website/.env
-
             # only the releases update themselves: they need the updater files, and the signing key
             - name: Set version and updater files
               shell: bash

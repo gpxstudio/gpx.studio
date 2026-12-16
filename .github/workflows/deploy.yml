@@ -50,12 +50,10 @@ jobs:
             - name: Test website
               run: npm test --prefix website
 
-            - name: Create env file
-              run: echo PUBLIC_MAPTILER_KEY=${{ secrets.PUBLIC_MAPTILER_KEY }} >> website/.env
-
             - name: Build website
               env:
                   BASE_PATH: ''
+                  PUBLIC_STADIA_MAPS_KEY: ${{ secrets.PUBLIC_STADIA_MAPS_KEY }}
               run: npm run build --prefix website
 
             - name: Deploy to Cloudflare Pages
