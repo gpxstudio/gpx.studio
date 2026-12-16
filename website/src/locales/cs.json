@@ -576,7 +576,6 @@
     },
     "embedding": {
         "title": "Vytvořte si vlastní mapu",
-        "maptiler_key": "MapTiler key (optional, only required for MapTiler maps)",
         "file_urls": "URL souborů (oddělené čárkami)",
         "drive_ids": "ID souborů Google Drive (oddělené čárkami)",
         "basemap": "Základní mapa",
