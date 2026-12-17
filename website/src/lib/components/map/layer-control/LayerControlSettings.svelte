@@ -110,7 +110,7 @@
 
 <Sheet.Root bind:open>
     <Sheet.Trigger class="hidden" />
-    <Sheet.Content>
+    <Sheet.Content onOpenAutoFocus={(e) => e.preventDefault()}>
         <Sheet.Header class="h-full">
             <Sheet.Title>{i18n._('layers.settings')}</Sheet.Title>
             <ScrollArea class="w-[105%] min-h-full pr-4">
