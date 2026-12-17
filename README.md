@@ -10,7 +10,7 @@
 ![gpx.studio screenshot](website/src/lib/assets/img/docs/getting-started/interface.webp)
 
 <p align="center">
-    The commercial aerial imagery in <b>gpx.studio</b> is provided by <a href="https://stadiamaps.com">Stadia Maps</a>.
+    The commercial satellite imagery in <b>gpx.studio</b> is provided by <a href="https://stadiamaps.com">Stadia Maps</a>.
 </p>
 
 <p align="center">
@@ -94,7 +94,7 @@ This project has been made possible thanks to the following open source projects
     - [GraphHopper](https://github.com/graphhopper/graphhopper) — powerful routing engine
     - [OpenStreetMap](https://www.openstreetmap.org) — open map data used by most of the map layers, and by the routing engine
     - [Mapterhorn](https://github.com/mapterhorn/mapterhorn) — high-quality open terrain data used by some map layers (including for 3D), and by the routing engine
-    - [Stadia Maps](https://stadiamaps.com) — commercial aerial imagery
+    - [Stadia Maps](https://stadiamaps.com) — commercial satellite imagery
 - Search:
     - [DocSearch](https://github.com/algolia/docsearch) — search engine for the documentation
 
