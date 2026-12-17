@@ -534,6 +534,7 @@
         "email": "Email",
         "contribute": "Wesprzyj",
         "supported_by": "wspierane przez",
+        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
         "features": "Funkcje",
         "route_planning": "Planowanie trasy",
         "route_planning_description": "Intuicyjny interfejs do tworzenia tras dostosowanych do każdego sportu, na bazie danych OpenStreetMap.",
