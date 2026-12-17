@@ -534,7 +534,7 @@
         "email": "Sähköposti",
         "contribute": "Osallistu",
         "supported_by": "tukijat:",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Reittisuunnittelu",
         "route_planning_description": "Käyttäjäystävällinen, OpenStreetMap-aineistoon pohjautuva reittisuunnittelutyökalu.",
