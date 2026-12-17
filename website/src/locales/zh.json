@@ -534,6 +534,7 @@
         "email": "电子邮箱",
         "contribute": "参与贡献",
         "supported_by": "技术支持",
+        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
         "features": "功能",
         "route_planning": "路线规划",
         "route_planning_description": "基于 OpenStreetMap 数据，在直观的界面中为每项运动创建量身定制的行程。",
