@@ -534,7 +534,7 @@
         "email": "Електронна пошта",
         "contribute": "Зробити внесок",
         "supported_by": "за підтримки",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Об'єкти",
         "route_planning": "Планування маршруту",
         "route_planning_description": "Інтуїтивно зрозумілий інтерфейс для створення маршрутів, адаптованих під кожен вид спорту, на основі даних OpenStreetMap.",

@@ -534,7 +534,7 @@
         "email": "Correu electrònic",
         "contribute": "Contribuir-hi",
         "supported_by": "amb la col·laboració de",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Planificació de rutes",
         "route_planning_description": "Una interfície intuïtiva per crear itineraris a mida per cada esport basat en les dades d'OpenStreetMap.",

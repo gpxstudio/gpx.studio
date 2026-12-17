@@ -534,7 +534,7 @@
         "email": "E-Posta",
         "contribute": "Bağış Yap",
         "supported_by": "sponsor",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Rota Planlama",
         "route_planning_description": "OpenStreetMap verilerini kullanarak, her spora özel rotalar oluşturabileceğiniz, kullanımı kolay bir arayüz.",

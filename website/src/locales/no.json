@@ -534,7 +534,7 @@
         "email": "E-post",
         "contribute": "Bidra",
         "supported_by": "støttet av",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Ruteplanlegging",
         "route_planning_description": "Et intuitivt grensesnitt for å skape reiserute skreddersydd for enhver aktivitet, basert på OpenStreetMap data.",

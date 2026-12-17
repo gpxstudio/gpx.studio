@@ -534,7 +534,7 @@
         "email": "Email",
         "contribute": "Contribuire",
         "supported_by": "supportato da",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Pianificazione del percorso",
         "route_planning_description": "Un'interfaccia intuitiva per creare itinerari su misura per ogni sport, basata sui dati OpenStreetMap.",

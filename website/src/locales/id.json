@@ -534,7 +534,7 @@
         "email": "Email",
         "contribute": "Kontribusi",
         "supported_by": "didukung oleh",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Fitur",
         "route_planning": "Perencanaan rute",
         "route_planning_description": "Antarmuka intuitif untuk membuat rencana perjalanan yang disesuaikan dengan setiap olahraga, berdasarkan data OpenStreetMap.",
