@@ -534,6 +534,7 @@
         "email": "E-mail adresa",
         "contribute": "Doprinesi",
         "supported_by": "Podržan od strane",
+        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
         "features": "Karakteristike",
         "route_planning": "Planiranje rute",
         "route_planning_description": "Intuitivan interfejs za kreiranje itinerera prilagođenih svakom sportu, na osnovu OpenStreetMap podataka.",
