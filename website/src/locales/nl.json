@@ -534,7 +534,7 @@
         "email": "E-mail",
         "contribute": "Draag bij",
         "supported_by": "ondersteund door",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Functies",
         "route_planning": "Routeplannersoftware",
         "route_planning_description": "Een intuïtieve interface voor het maken van routes, aangepast aan elke sport, gebaseerd op OpenStreetMap gegevens.",
