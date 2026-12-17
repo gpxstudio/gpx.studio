@@ -534,7 +534,7 @@
         "email": "Email",
         "contribute": "Hozzájárulás",
         "supported_by": "támogatók",
-        "imagery_by": "Commercial aerial imagery by {stadiamaps}",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Funkciók",
         "route_planning": "Útvonal tervezés",
         "route_planning_description": "Intuitív kezelőfelület az egyes sportágakra szabott útvonalak létrehozásához, OpenStreetMap adatok alapján.",
