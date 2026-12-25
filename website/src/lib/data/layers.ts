@@ -25,8 +25,6 @@ import {
 import { type RasterDEMSourceSpecification, type StyleSpecification } from 'maplibre-gl';
 import bikerouterGravel from '$lib/data/custom/bikerouter-gravel.json';
 
-export const maptilerKeyPlaceHolder = 'MAPTILER_KEY';
-
 export const basemaps: { [key: string]: string | StyleSpecification } = {
     libertyTopo: 'https://styles.gpx.studio/liberty-topo.json',
     libertySatellite: 'https://styles.gpx.studio/liberty-satellite.json',

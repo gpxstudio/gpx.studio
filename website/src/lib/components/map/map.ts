@@ -24,7 +24,6 @@ const fitBoundsOptions: maplibregl.MapOptions['fitBoundsOptions'] = {
 };
 
 export class MapLibreGLMap {
-    private _maptilerKey: string = '';
     private _map: maplibregl.Map | null = null;
     private _mapStore: Writable<maplibregl.Map | null> = writable(null);
     private _styleManager: StyleManager | null = null;
@@ -38,17 +37,16 @@ export class MapLibreGLMap {
     }
 
     init(
-        maptilerKey: string,
         language: string,
         hash: boolean,
         navigation: boolean,
         geocoder: boolean,
-        geolocate: boolean
+        geolocate: boolean,
+        embedded: boolean
     ) {
         maplibregl.setWorkerUrl(workerUrl);
-        registerOpenSatelliteProtocol(maptilerKey);
-        this._maptilerKey = maptilerKey;
-        this._styleManager = new StyleManager(this._mapStore, this._maptilerKey);
+        registerOpenSatelliteProtocol(!embedded);
+        this._styleManager = new StyleManager(this._mapStore);
         // MapLibre gives Safari more workers, but only recognizes it by its user agent: not
         // WebKit in the desktop app, where the data of the sources was then processed one source
         // after the other, and the map drew the files a frame before the anchors of the routing

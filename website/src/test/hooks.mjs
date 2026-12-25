@@ -6,7 +6,6 @@ const stubs = {
     '$app/environment': 'app-environment.ts',
     '$app/paths': 'app-paths.ts',
     '$app/state': 'app-state.ts',
-    '$env/static/public': 'env-static-public.ts',
 };
 
 export async function resolve(specifier, context, nextResolve) {

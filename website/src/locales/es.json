@@ -534,6 +534,7 @@
         "email": "Email",
         "contribute": "Contribuir",
         "supported_by": "con el apoyo de",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Características",
         "route_planning": "Planificación de ruta",
         "route_planning_description": "Una interfaz intuitiva para crear itinerarios adaptados a cada deporte, basada en datos de OpenStreetMap.",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "Crear su propio mapa",
-        "maptiler_key": "Clave MapTiler (opcional, sólo se requiere para mapas MapTiler)",
         "file_urls": "URLs de archivo (separados por comas)",
         "drive_ids": "IDs de archivo de Google Drive (separados por comas)",
         "basemap": "Mapa base",

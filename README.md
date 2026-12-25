@@ -1,19 +1,32 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/static/logo-dark.svg">
-  <img alt="Logo of gpx.studio." src="website/static/logo.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/static/logo-dark.svg">
+    <img alt="Logo of gpx.studio." src="website/static/logo.svg" width="80%">
+  </picture>
+</p>
 
 [**gpx.studio**](https://gpx.studio) is an online tool for creating and editing GPX files.
 
 ![gpx.studio screenshot](website/src/lib/assets/img/docs/getting-started/interface.webp)
 
-This repository contains the source code of the website.
+<p align="center">
+    The commercial satellite imagery in <b>gpx.studio</b> is provided by <a href="https://stadiamaps.com">Stadia Maps</a>.
+</p>
+
+<p align="center">
+    <a href="https://stadiamaps.com">
+        <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="website/static/stadiamaps-dark.svg">
+            <img alt="Logo of Stadia Maps." src="website/static/stadiamaps.svg" height="64">
+        </picture>
+    </a>
+</p>
 
 ## Contributing
 
 Please create an issue if you find a bug or have a feature request.
 
-Code contributions are also welcome, but except for obvious bug fixes, please open an issue first to discuss the changes you would like to make.
+Code contributions are also welcome. However, except for obvious bug fixes, please open an issue first to discuss the changes you would like to make.
 
 ## Translation
 
@@ -43,11 +56,8 @@ wasm-pack build --target bundler
 
 ### Running the website
 
-To be able to load the map, you will need to create your own <a href="https://cloud.maptiler.com/auth/widget?next=https://cloud.maptiler.com/maps/" target="_blank">MapTiler key</a> and store it in a `.env` file in the `website` directory.
-
 ```bash
 cd website
-echo PUBLIC_MAPTILER_KEY={YOUR_MAPTILER_KEY} >> .env
 npm install
 npm run dev
 ```
@@ -66,7 +76,7 @@ See [`tauri`](tauri/README.md) for the tests of the desktop app.
 
 ## Credits
 
-This project has been made possible thanks to the following open source projects:
+This project has been made possible thanks to the following open source projects and services:
 
 - Development:
     - [Svelte](https://github.com/sveltejs/svelte) and [SvelteKit](https://github.com/sveltejs/kit) — seamless development experience
@@ -84,6 +94,7 @@ This project has been made possible thanks to the following open source projects
     - [GraphHopper](https://github.com/graphhopper/graphhopper) — powerful routing engine
     - [OpenStreetMap](https://www.openstreetmap.org) — open map data used by most of the map layers, and by the routing engine
     - [Mapterhorn](https://github.com/mapterhorn/mapterhorn) — high-quality open terrain data used by some map layers (including for 3D), and by the routing engine
+    - [Stadia Maps](https://stadiamaps.com) — commercial satellite imagery
 - Search:
     - [DocSearch](https://github.com/algolia/docsearch) — search engine for the documentation
 

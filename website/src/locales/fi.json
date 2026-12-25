@@ -534,6 +534,7 @@
         "email": "Sähköposti",
         "contribute": "Osallistu",
         "supported_by": "tukijat:",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Reittisuunnittelu",
         "route_planning_description": "Käyttäjäystävällinen, OpenStreetMap-aineistoon pohjautuva reittisuunnittelutyökalu.",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "Luo oma kartta",
-        "maptiler_key": "MapTiler key (optional, only required for MapTiler maps)",
         "file_urls": "File URLs (separated by commas)",
         "drive_ids": "Google Drive tiedostotunnisteet (pilkkuerotetut)",
         "basemap": "Taustakartta",

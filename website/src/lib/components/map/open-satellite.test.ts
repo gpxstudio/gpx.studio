@@ -9,6 +9,7 @@ import {
     fallbackNeeded,
     planTile,
     trackOpenSatelliteAttribution,
+    useCommercialFallback,
     type CountryTiles,
 } from './open-satellite';
 
@@ -558,6 +559,9 @@ describe('fallbackNeeded', () => {
     });
 });
 
+const FALLBACK =
+    '© Stadia Maps © CNES, Distribution Airbus DS, © Airbus DS, © PlanetObserver (Contains Copernicus Data)';
+
 describe('attributionsOf', () => {
     const credits = async (tilesInView: [number, number, number][]) => {
         const { open, fallback } = await attributionsOf(
@@ -578,7 +582,7 @@ describe('attributionsOf', () => {
         // Paris, twice, and Basel
         assert.deepEqual(
             await credits([tile(2.35, 48.85, 15), tile(2.35, 48.85, 14), [13, 4268, 2861]]),
-            { open: 'swisstopo, IGN-F/Géoplateforme', fallback: '© MapTiler' }
+            { open: 'swisstopo, IGN-F/Géoplateforme', fallback: FALLBACK }
         );
         assert.equal((await credits([tile(-94.6075, 39.11, 13)])).open, 'USDA');
     });
@@ -586,28 +590,80 @@ describe('attributionsOf', () => {
     it('credits only the fallback on land far from every country', async () => {
         assert.deepEqual(await credits([tile(-0.12, 51.5, 14)]), {
             open: '',
-            fallback: '© MapTiler',
+            fallback: FALLBACK,
         });
     });
 
     it('credits the imagery of the whole world at sea', async () => {
         assert.deepEqual(await credits([tile(-30, 40, 14)]), {
             open: 'IGN-F/Géoplateforme',
-            fallback: '© MapTiler',
+            fallback: FALLBACK,
         });
         // Cape Town, and its coast
         assert.deepEqual(await credits([tile(18.38, -33.915, 14)]), {
             open: 'IGN-F/Géoplateforme, State Copyright © Chief Directorate: National Geo-spatial Information',
-            fallback: '© MapTiler',
+            fallback: FALLBACK,
         });
     });
 
     it('credits the imagery of the whole world for the far tiles of a tilted map', async () => {
         assert.deepEqual(await credits([tile(-0.12, 51.5, 14), tile(-0.12, 51.5, 11)]), {
             open: 'IGN-F/Géoplateforme',
-            fallback: '© MapTiler',
+            fallback: FALLBACK,
         });
     });
+});
+
+describe('without the commercial fallback, as on embedded maps', () => {
+    /** Runs the test without the fallback, then uses it again for the other tests. */
+    const withoutFallback = (test: () => Promise<void>) => async () => {
+        useCommercialFallback(false);
+        try {
+            await test();
+        } finally {
+            useCommercialFallback(true);
+        }
+    };
+
+    it(
+        'takes a tile of land far from every country from the imagery of the whole world',
+        withoutFallback(async () => {
+            const { tiles } = savedTiles();
+            // London
+            assert.deepEqual(await plan(tile(-0.12, 51.5, 14), tiles), {
+                parts: [],
+                fallback: true,
+                world: 'all',
+            });
+        })
+    );
+
+    it(
+        'takes a tile from the imagery of the whole world while the tileset cannot be reached',
+        withoutFallback(async () => {
+            const unreachable: CountryTiles = async () => {
+                throw new Error('offline');
+            };
+            // Bern
+            assert.deepEqual(await plan(tile(7.45, 46.95, 14), unreachable), {
+                parts: [],
+                fallback: true,
+                world: 'all',
+            });
+        })
+    );
+
+    it(
+        'credits the imagery of the whole world in its place',
+        withoutFallback(async () => {
+            const { open, fallback } = await attributionsOf(
+                [tile(-0.12, 51.5, 14)].map(([z, x, y]) => ({ z, x, y })),
+                savedTiles().tiles
+            );
+            assert.equal(open.replace(/<[^>]*>/g, ''), 'IGN-F/Géoplateforme');
+            assert.equal(fallback, '');
+        })
+    );
 });
 
 describe('trackOpenSatelliteAttribution', () => {
@@ -654,7 +710,7 @@ describe('trackOpenSatelliteAttribution', () => {
         map.fire('moveend');
         await settled();
         assert.match(sources.satellite.attribution ?? '', /IGN-F\/Géoplateforme/);
-        assert.match(sources.fallback.attribution ?? '', /MapTiler/);
+        assert.match(sources.fallback.attribution ?? '', /Stadia Maps/);
 
         // nothing to change
         fired.length = 0;

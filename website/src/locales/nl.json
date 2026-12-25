@@ -534,6 +534,7 @@
         "email": "E-mail",
         "contribute": "Draag bij",
         "supported_by": "ondersteund door",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Functies",
         "route_planning": "Routeplannersoftware",
         "route_planning_description": "Een intuïtieve interface voor het maken van routes, aangepast aan elke sport, gebaseerd op OpenStreetMap gegevens.",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "Maak je eigen kaart",
-        "maptiler_key": "MapTiler sleutel (optioneel, alleen vereist voor MapTiler kaarten)",
         "file_urls": "Bestands URL's (komma gescheiden)",
         "drive_ids": "Google Drive bestand ID's (gescheiden door komma's)",
         "basemap": "Basiskaart",

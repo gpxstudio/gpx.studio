@@ -534,6 +534,7 @@
         "email": "电子邮箱",
         "contribute": "参与贡献",
         "supported_by": "技术支持",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "功能",
         "route_planning": "路线规划",
         "route_planning_description": "基于 OpenStreetMap 数据，在直观的界面中为每项运动创建量身定制的行程。",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "创建您自己的地图",
-        "maptiler_key": "MapTiler key (可选，仅在使用 MapTiler 地图时需要提供)",
         "file_urls": "文件链接（英文逗号分隔）",
         "drive_ids": "谷歌云盘文件 IDs（英文逗号分隔）",
         "basemap": "底图",

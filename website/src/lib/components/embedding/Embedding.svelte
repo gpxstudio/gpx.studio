@@ -95,10 +95,10 @@
     <div class="grow relative">
         <Map
             class="h-full {$files.size > 1 ? 'horizontal' : ''}"
-            maptilerKey={options.key}
             geocoder={false}
             geolocate={true}
             hash={useHash}
+            embedded
         />
         <OpenIn files={options.files} ids={options.ids} />
         <LayerControl />

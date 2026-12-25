@@ -534,6 +534,7 @@
         "email": "E-mail adresa",
         "contribute": "Doprinesi",
         "supported_by": "Podržan od strane",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Karakteristike",
         "route_planning": "Planiranje rute",
         "route_planning_description": "Intuitivan interfejs za kreiranje itinerera prilagođenih svakom sportu, na osnovu OpenStreetMap podataka.",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "Napravi svoju mapu",
-        "maptiler_key": "Ključ MapTiler-a (opciono, potreban samo za MapTiler mape)",
         "file_urls": "URL-ovi datoteka (razdvojeni zarezima)",
         "drive_ids": "Id datoteke sa Google diska (razdvojeni zarezima)",
         "basemap": "Osnovna mapa",

@@ -50,9 +50,6 @@ jobs:
             - name: Test website
               run: npm test --prefix website
 
-            - name: Create env file
-              run: echo PUBLIC_MAPTILER_KEY=${{ secrets.PUBLIC_MAPTILER_KEY }} >> website/.env
-
             - name: Build website
               env:
                   BASE_PATH: ''

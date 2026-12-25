@@ -534,6 +534,7 @@
         "email": "Email",
         "contribute": "Contribute",
         "supported_by": "supported by",
+        "imagery_by": "Commercial satellite imagery by {stadiamaps}",
         "features": "Features",
         "route_planning": "Route planning",
         "route_planning_description": "An intuitive interface to create itineraries tailored to each sport, based on OpenStreetMap data.",
@@ -576,7 +577,6 @@
     },
     "embedding": {
         "title": "Create your own map",
-        "maptiler_key": "MapTiler key (optional, only required for MapTiler maps)",
         "file_urls": "Fil-URL:er (separerade med kommatecken)",
         "drive_ids": "Google Drive file IDs (separerade med kommatecken)",
         "basemap": "Baskarta",

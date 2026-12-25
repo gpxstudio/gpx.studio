@@ -24,12 +24,15 @@
     import Scissors from '$lib/components/toolbar/tools/scissors/Scissors.svelte';
     import { currentTool, Tool } from '$lib/components/toolbar/tools';
     import { onDestroy, onMount } from 'svelte';
+    import Logo from '$lib/components/Logo.svelte';
 
     let statistics = writable(exampleStatistics);
     let slicedStatistics = writable(undefined);
     let hoveredPoint = writable(null);
     let additionalDatasets = writable(['speed', 'atemp']);
     let elevationFill = writable(undefined);
+
+    let imageryBy = $derived(i18n._('homepage.imagery_by').split('{stadiamaps}'));
 
     onMount(() => {
         $currentTool = Tool.SCISSORS;
@@ -74,6 +77,16 @@
                         <span>{i18n._('menu.help')}</span>
                     </Button>
                 </div>
+                <p class="text-md flex flex-row flex-wrap items-center xs:justify-center gap-x-1.5">
+                    {imageryBy[0]}<a
+                        href="https://stadiamaps.com"
+                        target="_blank"
+                        class="inline-flex items-center gap-1 text-foreground underline underline-offset-4"
+                    >
+                        <Logo company="stadiamaps" iconOnly={true} class="h-6" />
+                        Stadia Maps</a
+                    >{imageryBy[1] ?? ''}
+                </p>
             </div>
             <a
                 href={resolve(getURLForLanguage(i18n.lang, '/app'))}
@@ -206,7 +219,7 @@
             </div>
         </div>
         <div
-            class="md:text-center flex flex-col md:items-center mt-12 mb-24 p-6 border bg-secondary/50 rounded-xl"
+            class="md:text-center flex flex-col md:items-center mt-12 p-6 border bg-secondary/50 rounded-xl"
         >
             <h3>
                 {i18n._('homepage.community')}
@@ -233,6 +246,14 @@
                     <span>{i18n._('homepage.translate_button')}</span>
                 </Button>
             </div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-3 mt-16 mb-24">
+            <div class="text-lg font-semibold text-muted-foreground">
+                {i18n._('homepage.supported_by')}
+            </div>
+            <a href="https://stadiamaps.com" target="_blank" aria-label="Stadia Maps">
+                <Logo company="stadiamaps" class="h-14" />
+            </a>
         </div>
     </div>
 </div>

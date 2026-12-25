@@ -1,8 +1,6 @@
-import { PUBLIC_MAPTILER_KEY } from '$env/static/public';
 import { basemaps } from '$lib/data/layers';
 
 export type EmbeddingOptions = {
-    key: string;
     files: string[];
     ids: string[];
     basemap: string;
@@ -26,7 +24,6 @@ export type EmbeddingOptions = {
 };
 
 export const defaultEmbeddingOptions = {
-    key: '',
     files: [],
     ids: [],
     basemap: 'libertyTopo',
@@ -90,9 +87,6 @@ export function getCleanedEmbeddingOptions(
             delete cleanedOptions[key];
         }
     }
-    if (cleanedOptions['key'] && cleanedOptions['key'] === PUBLIC_MAPTILER_KEY) {
-        delete cleanedOptions['key'];
-    }
     return cleanedOptions;
 }
 
@@ -110,7 +104,6 @@ export function getURLForGoogleDriveFile(fileId: string): string {
 
 export function convertOldEmbeddingOptions(options: URLSearchParams): any {
     const newOptions: any = {
-        key: PUBLIC_MAPTILER_KEY,
         files: [],
         ids: [],
     };

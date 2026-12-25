@@ -4,21 +4,20 @@
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { page } from '$app/state';
     import { map } from '$lib/components/map/map';
-    import { PUBLIC_MAPTILER_KEY } from '$env/static/public';
 
     let {
-        maptilerKey = PUBLIC_MAPTILER_KEY,
         navigation = true,
         geolocate = true,
         geocoder = true,
         hash = true,
+        embedded = false,
         class: className = '',
     }: {
-        maptilerKey?: string;
         navigation?: boolean;
         geolocate?: boolean;
         geocoder?: boolean;
         hash?: boolean;
+        embedded?: boolean;
         class?: string;
     } = $props();
 
@@ -45,7 +44,7 @@
             language = 'en';
         }
 
-        map.init(maptilerKey, language, hash, navigation, geocoder, geolocate);
+        map.init(language, hash, navigation, geocoder, geolocate, embedded);
     });
 
     onDestroy(() => {
