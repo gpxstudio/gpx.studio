@@ -88,7 +88,7 @@ type XmlWriter = Writer<Vec<u8>>;
 /// two of them are the `gpxx:rpt` of the `rtept` before them (which only have a position, unlike
 /// the `rtept`). The first and last trackpoints always are `rtept`.
 pub fn write(file: &File, categories: &TrackpointCategories, options: ExportOptions) -> Vec<u8> {
-    let mut writer = Writer::new_with_indent(Vec::new(), b' ', 4);
+    let mut writer = Writer::new_with_indent(Vec::new(), b' ', 1);
     // writing to memory does not fail
     write_file(&mut writer, file, categories, options).expect("writing to memory");
     writer.into_inner()
