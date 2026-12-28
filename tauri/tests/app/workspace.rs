@@ -792,6 +792,26 @@ mod restart {
     }
 
     #[test]
+    fn links_of_a_version_that_wrote_other_bytes_are_checked_against_the_disk() {
+        let (root, mut engine, mut workspace, ids) = setup();
+        api::select(&mut engine, &[ids[0]], gpx_engine::SelectMode::Replace);
+        api::metadata(&mut engine, "edited", "");
+        for link in workspace.links.values_mut() {
+            // not what this version writes for the content
+            link.export_hash ^= 1;
+        }
+        let (restarted, mut workspace) = restart(&engine, &workspace, &root.join("store"));
+        workspace.verify(&restarted);
+        assert!(workspace.is_dirty(&restarted, ids[0]));
+        assert!(
+            ids[1..]
+                .iter()
+                .all(|id| !workspace.is_dirty(&restarted, *id))
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn the_folders_of_new_files_and_the_old_flag_name_survive_a_restart() {
         let (root, engine, mut workspace, ids) = setup();
         let folder = workspace.folder.clone().unwrap();

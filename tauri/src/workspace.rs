@@ -344,8 +344,9 @@ impl Workspace {
     /// if what the engine writes for it is what it wrote then; its signature is then the current
     /// one, and the file is not unsaved. A file that has really been edited stays so.
     ///
-    /// A link made before the content was kept has the file on the disk to tell what was saved,
-    /// if it is still the one that was read.
+    /// The file on the disk, if it is still the one that was read, tells what was saved when the
+    /// link does not know it, or when a previous version of the application did not write the same
+    /// thing for the same content.
     pub fn verify(&mut self, engine: &Engine) {
         for (id, link) in self.links.iter_mut() {
             let (Some(current), Some(exported)) =
@@ -353,8 +354,11 @@ impl Workspace {
             else {
                 continue;
             };
-            if link.export_hash == 0 {
-                link.export_hash = saved_export_hash(link).unwrap_or_default();
+            if (link.export_hash == 0
+                || (current != link.signature && exported != link.export_hash))
+                && let Some(saved) = saved_export_hash(link)
+            {
+                link.export_hash = saved;
             }
             if current != link.signature && exported == link.export_hash {
                 link.signature = current;

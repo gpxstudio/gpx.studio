@@ -4,7 +4,8 @@ use chrono::DateTime;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesText, Event};
 
-use crate::{File, Link, Track, Trackpoint, TrackpointCategories, Waypoint};
+use super::RUN_LENGTH_ATTRIBUTE;
+use crate::{Categories, File, Link, Track, Trackpoint, TrackpointCategories, Waypoint};
 
 /// What the written file contains: the data of the trackpoints that are `false` are left out.
 /// The same type tells which data a file has, see [`File::exportable_data`].
@@ -79,7 +80,8 @@ const SCHEMA_LOCATION: &str = "http://www.topografix.com/GPX/1/1 http://www.topo
 type XmlWriter = Writer<Vec<u8>>;
 
 /// Writes a file as GPX 1.1, in UTF-8. The surface, highway, SAC scale and MTB scale of the trackpoints are
-/// the names of their codes in `categories`.
+/// the names of their codes in `categories`, only written where they change (see
+/// [`RUN_LENGTH_ATTRIBUTE`]).
 ///
 /// The routes are written as routes (`rte`): the anchors of their segment that are shown from the
 /// zoom level [`ROUTE_POINT_MAX_ZOOM`] or a lower one are the `rtept`, and the trackpoints between
@@ -288,8 +290,10 @@ fn write_track(
         write_track_info(w, name, &trk.info)?;
         for segment in &trk.trkseg {
             w.create_element("trkseg").write_inner_content(|w| {
-                for point in segment.iter() {
-                    write_point(w, "trkpt", point, &[], categories, options)?;
+                let points: Vec<&Trackpoint> = segment.iter().collect();
+                for (i, point) in points.iter().enumerate() {
+                    let runs = runs_starting_at(&points, i, categories, options);
+                    write_point(w, "trkpt", point, &[], runs, options)?;
                 }
                 Ok(())
             })?;
@@ -318,55 +322,66 @@ fn write_route(
                     .anchor
                     .is_some_and(|zoom| zoom <= ROUTE_POINT_MAX_ZOOM)
         };
-        let mut i = 0;
-        while i < points.len() {
-            // the trackpoints up to the next route point
-            let mut next = i + 1;
-            while next < points.len() && !is_route_point(next) {
-                next += 1;
-            }
-            write_point(
-                w,
-                "rtept",
-                points[i],
-                &points[i + 1..next],
-                categories,
-                options,
-            )?;
-            i = next;
+        let route_points: Vec<usize> = (0..points.len()).filter(|&i| is_route_point(i)).collect();
+        // the runs only count the route points: the points of the path have no data
+        let rtepts: Vec<&Trackpoint> = route_points.iter().map(|&i| points[i]).collect();
+        for (n, &i) in route_points.iter().enumerate() {
+            let next = route_points.get(n + 1).copied().unwrap_or(points.len());
+            let runs = runs_starting_at(&rtepts, n, categories, options);
+            write_point(w, "rtept", points[i], &points[i + 1..next], runs, options)?;
         }
         Ok(())
     })?;
     Ok(())
 }
 
+/// The value of a category that starts at a point: the name of its element, the value, and the
+/// number of points that have it.
+type CategoryRun<'a> = (&'static str, &'a str, usize);
+
+/// The runs of equal values that start at the point `i` of a segment, for each category.
+fn runs_starting_at<'a>(
+    points: &[&Trackpoint],
+    i: usize,
+    categories: &'a TrackpointCategories,
+    options: ExportOptions,
+) -> [Option<CategoryRun<'a>>; 4] {
+    type Code = fn(&Trackpoint) -> Option<u8>;
+    let fields: [(&'static str, Code, &'a Categories); 4] = [
+        ("surface", |p| p.surface, &categories.surface),
+        ("highway", |p| p.highway, &categories.highway),
+        ("sac_scale", |p| p.sac_scale, &categories.sac_scale),
+        ("mtb_scale", |p| p.mtb_scale, &categories.mtb_scale),
+    ];
+    fields.map(|(tag, code, names)| {
+        let value = code(points[i]).filter(|_| options.osm)?;
+        if i > 0 && code(points[i - 1]) == Some(value) {
+            return None;
+        }
+        let name = names.name(value).filter(|name| !name.is_empty())?;
+        let length = points[i..]
+            .iter()
+            .take_while(|point| code(point) == Some(value))
+            .count();
+        Some((tag, name, length))
+    })
+}
+
 /// A trackpoint or a route point (`tag`). A route point has the `path` that leads to the next one,
-/// of which only the positions are written.
+/// of which only the positions are written. `runs` are the ones that start at the point.
 fn write_point(
     w: &mut XmlWriter,
     tag: &str,
     point: &Trackpoint,
     path: &[&Trackpoint],
-    categories: &TrackpointCategories,
+    runs: [Option<CategoryRun<'_>>; 4],
     options: ExportOptions,
 ) -> io::Result<()> {
     let atemp = point.atemp.filter(|_| options.atemp);
     let hr = point.hr.filter(|_| options.hr);
     let cad = point.cad.filter(|_| options.cad);
     let power = point.power.filter(|_| options.power);
-    let osm = [
-        ("surface", point.surface, &categories.surface),
-        ("highway", point.highway, &categories.highway),
-        ("sac_scale", point.sac_scale, &categories.sac_scale),
-        ("mtb_scale", point.mtb_scale, &categories.mtb_scale),
-    ]
-    .map(|(name, code, categories)| {
-        let value = code
-            .filter(|_| options.osm)
-            .and_then(|code| categories.name(code));
-        (name, value)
-    });
-    let has_osm = osm.iter().any(|(_, value)| value.is_some());
+    let has_osm = runs.iter().any(Option::is_some);
     let has_track_point_extension = atemp.is_some() || hr.is_some() || cad.is_some() || has_osm;
 
     write_coordinates(w, tag, point.coordinates).write_inner_content(|w| {
@@ -393,8 +408,15 @@ fn write_point(
                         if has_osm {
                             w.create_element("gpxtpx:Extensions")
                                 .write_inner_content(|w| {
-                                    for (name, value) in osm {
-                                        text(w, name, value.unwrap_or_default())?;
+                                    for (tag, name, length) in runs.into_iter().flatten() {
+                                        let mut element = w.create_element(tag);
+                                        if length > 1 {
+                                            element = element.with_attribute((
+                                                RUN_LENGTH_ATTRIBUTE,
+                                                length.to_string().as_str(),
+                                            ));
+                                        }
+                                        element.write_text_content(BytesText::new(name))?;
                                     }
                                     Ok(())
                                 })?;
@@ -537,6 +559,57 @@ mod tests {
                 assert!(a.same_content(b), "{name}");
             }
         }
+    }
+
+    #[test]
+    fn test_categories_are_only_written_where_they_change() {
+        let (file, categories) = read("with_surface");
+        let text = written_text(&file, &categories, ExportOptions::ALL);
+        assert_eq!(count(&text, "<surface"), 2);
+        assert!(text.contains(r#"<surface len="79">asphalt</surface>"#));
+        assert!(text.contains("<surface>cobblestone</surface>"));
+        assert_eq!(count(&text, "<extensions>"), 2);
+
+        // each category on its own, and the points without a value stay so
+        let (file, categories) = read("with_highway");
+        let text = written_text(&file, &categories, ExportOptions::ALL);
+        assert!(text.contains(r#"<surface len="2">asphalt</surface>"#));
+        assert!(text.contains(r#"<surface len="2">gravel</surface>"#));
+        assert!(text.contains("<highway>track</highway>"));
+        assert!(text.contains(r#"<mtb_scale len="2">1</mtb_scale>"#));
+
+        let options = ExportOptions {
+            osm: false,
+            ..ExportOptions::ALL
+        };
+        assert!(!written_text(&file, &categories, options).contains("<surface"));
+    }
+
+    #[test]
+    fn test_categories_of_route_points_survive_being_written() {
+        let (file, mut categories) = read("with_surface");
+        let mut file = as_routes(file);
+        for i in [5, 10, 20] {
+            file.rte[0].seg.set_anchor(i, 0);
+        }
+        let written = write(&file, &categories, ExportOptions::ALL);
+        let again = parse(&written, &mut categories).unwrap();
+        let surfaces = |file: &File| {
+            file.rte[0]
+                .seg
+                .iter()
+                .map(|p| (p.anchor, p.surface))
+                .collect::<Vec<_>>()
+        };
+        let (before, after) = (surfaces(&file), surfaces(&again));
+        assert_eq!(before.len(), after.len());
+        let mut route_points = 0;
+        for ((_, before), (anchor, after)) in before.into_iter().zip(after) {
+            // the points of the path only have a position
+            assert_eq!(after, before.filter(|_| anchor.is_some()));
+            route_points += usize::from(anchor.is_some());
+        }
+        assert!(route_points >= 5);
     }
 
     #[test]

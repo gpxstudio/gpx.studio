@@ -1,3 +1,4 @@
+use super::RUN_LENGTH_ATTRIBUTE;
 use crate::{
     Author, Chunk, File, Link, LngLat, Route, Track, TrackSegment, Trackpoint,
     TrackpointCategories, TrackpointChunk, Waypoint, WaypointChunk, distance,
@@ -30,10 +31,9 @@ enum GPXElement {
     Heartrate,
     Cadence,
     Power,
-    Surface,
-    Highway,
-    SacScale,
-    MtbScale,
+    /// A value of a category (surface, highway...), and the number of points that have it from the
+    /// one it is written in.
+    Category(Category, usize),
     Symbol,
     Type,
     Color,
@@ -41,6 +41,68 @@ enum GPXElement {
     DisplayColor,
     Opacity,
     Width,
+}
+
+#[derive(Clone, Copy)]
+enum Category {
+    Surface,
+    Highway,
+    SacScale,
+    MtbScale,
+}
+
+/// The number of points of the run that starts with a category element, see
+/// [`RUN_LENGTH_ATTRIBUTE`]. Without it, the value is the one of its point only.
+fn parse_run_length(attributes: Attributes<'_>) -> usize {
+    attributes
+        .flatten()
+        .find(|attr| attr.key.as_ref() == RUN_LENGTH_ATTRIBUTE)
+        .and_then(|attr| attr.value.trim().parse().ok())
+        .unwrap_or(1)
+}
+
+/// The values of the categories that apply to the next points of the segment (or route), with the
+/// number of points they still apply to.
+#[derive(Default)]
+struct CategoryRuns {
+    surface: (Option<u8>, usize),
+    highway: (Option<u8>, usize),
+    sac_scale: (Option<u8>, usize),
+    mtb_scale: (Option<u8>, usize),
+}
+
+impl CategoryRuns {
+    /// Starts a run at the point being read, which replaces the current one of the category.
+    fn start(
+        &mut self,
+        category: Category,
+        length: usize,
+        name: &str,
+        categories: &mut TrackpointCategories,
+    ) {
+        let (run, names) = match category {
+            Category::Surface => (&mut self.surface, &mut categories.surface),
+            Category::Highway => (&mut self.highway, &mut categories.highway),
+            Category::SacScale => (&mut self.sac_scale, &mut categories.sac_scale),
+            Category::MtbScale => (&mut self.mtb_scale, &mut categories.mtb_scale),
+        };
+        *run = (names.code(name), length);
+    }
+
+    /// Gives a point, which has been read, the values that apply to it.
+    fn apply(&mut self, point: &mut Trackpoint) {
+        for ((code, remaining), value) in [
+            (&mut self.surface, &mut point.surface),
+            (&mut self.highway, &mut point.highway),
+            (&mut self.sac_scale, &mut point.sac_scale),
+            (&mut self.mtb_scale, &mut point.mtb_scale),
+        ] {
+            if *remaining > 0 {
+                *value = *code;
+                *remaining -= 1;
+            }
+        }
+    }
 }
 
 fn parse_coordinates(attributes: Attributes<'_>) -> LngLat {
@@ -120,10 +182,7 @@ fn holds_text(element: Option<&GPXElement>) -> bool {
                 | GPXElement::Heartrate
                 | GPXElement::Cadence
                 | GPXElement::Power
-                | GPXElement::Surface
-                | GPXElement::Highway
-                | GPXElement::SacScale
-                | GPXElement::MtbScale
+                | GPXElement::Category(..)
                 | GPXElement::Symbol
                 | GPXElement::Type
                 | GPXElement::Color
@@ -139,6 +198,7 @@ fn apply_text(
     stack: &mut Vec<GPXElement>,
     gpx: &mut File,
     categories: &mut TrackpointCategories,
+    runs: &mut CategoryRuns,
     e: &str,
 ) {
     match stack.last_mut() {
@@ -248,28 +308,10 @@ fn apply_text(
                 trkpt.power = e.parse().ok();
             }
         }
-        Some(GPXElement::Surface) => {
+        Some(&mut GPXElement::Category(category, length)) => {
             stack.pop();
-            if let Some(GPXElement::Trackpoint(trkpt)) = stack.last_mut() {
-                trkpt.surface = categories.surface.code(e);
-            }
-        }
-        Some(GPXElement::Highway) => {
-            stack.pop();
-            if let Some(GPXElement::Trackpoint(trkpt)) = stack.last_mut() {
-                trkpt.highway = categories.highway.code(e);
-            }
-        }
-        Some(GPXElement::SacScale) => {
-            stack.pop();
-            if let Some(GPXElement::Trackpoint(trkpt)) = stack.last_mut() {
-                trkpt.sac_scale = categories.sac_scale.code(e);
-            }
-        }
-        Some(GPXElement::MtbScale) => {
-            stack.pop();
-            if let Some(GPXElement::Trackpoint(trkpt)) = stack.last_mut() {
-                trkpt.mtb_scale = categories.mtb_scale.code(e);
+            if let Some(GPXElement::Trackpoint(_)) = stack.last() {
+                runs.start(category, length, e, categories);
             }
         }
         Some(GPXElement::Symbol) => {
@@ -474,6 +516,7 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
     // path that a route point comes with (`gpxx:rpt`) are collected until the route point is read.
     let mut route = RouteReader::default();
     let mut rpt_points: Vec<Trackpoint> = vec![];
+    let mut runs = CategoryRuns::default();
     // the text of the element at the top of the stack, up to now
     let mut text = String::new();
     loop {
@@ -488,8 +531,12 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                 "link" => stack.push(GPXElement::Link(parse_link(e.attributes()))),
                 "email" => set_email(&mut stack, e.attributes()),
                 "text" => stack.push(GPXElement::Text),
-                "trk" | "rte" => stack.push(GPXElement::Track(Track::default())),
+                "trk" | "rte" => {
+                    runs = CategoryRuns::default();
+                    stack.push(GPXElement::Track(Track::default()));
+                }
                 "trkseg" => {
+                    runs = CategoryRuns::default();
                     stack.push(GPXElement::Segment(TrackSegment::default()));
                 }
                 "trkpt" | "rtept" => {
@@ -514,10 +561,22 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                 e if e.ends_with("cad") => stack.push(GPXElement::Cadence),
                 e if e.ends_with("power") => stack.push(GPXElement::Power),
                 e if e.ends_with("PowerInWatts") => stack.push(GPXElement::Power),
-                "surface" => stack.push(GPXElement::Surface),
-                "highway" => stack.push(GPXElement::Highway),
-                "sac_scale" => stack.push(GPXElement::SacScale),
-                "mtb_scale" => stack.push(GPXElement::MtbScale),
+                "surface" => stack.push(GPXElement::Category(
+                    Category::Surface,
+                    parse_run_length(e.attributes()),
+                )),
+                "highway" => stack.push(GPXElement::Category(
+                    Category::Highway,
+                    parse_run_length(e.attributes()),
+                )),
+                "sac_scale" => stack.push(GPXElement::Category(
+                    Category::SacScale,
+                    parse_run_length(e.attributes()),
+                )),
+                "mtb_scale" => stack.push(GPXElement::Category(
+                    Category::MtbScale,
+                    parse_run_length(e.attributes()),
+                )),
                 "sym" => stack.push(GPXElement::Symbol),
                 "type" => stack.push(GPXElement::Type),
                 e if e.ends_with("color") => stack.push(GPXElement::Color),
@@ -532,10 +591,12 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                 "email" => set_email(&mut stack, e.attributes()),
                 "trkpt" => {
                     if let Some(GPXElement::Segment(trkseg)) = stack.last_mut() {
-                        trkpt_chunk.trkpt.push(Trackpoint {
+                        let mut trkpt = Trackpoint {
                             coordinates: parse_coordinates(e.attributes()),
                             ..Default::default()
-                        });
+                        };
+                        runs.apply(&mut trkpt);
+                        trkpt_chunk.trkpt.push(trkpt);
                         if trkpt_chunk.is_full() {
                             trkseg.push(std::mem::take(&mut trkpt_chunk));
                         }
@@ -543,13 +604,12 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                 }
                 "rtept" => {
                     if let Some(GPXElement::Track(_)) = stack.last() {
-                        route.push_route_point(
-                            Trackpoint {
-                                coordinates: parse_coordinates(e.attributes()),
-                                ..Default::default()
-                            },
-                            vec![],
-                        );
+                        let mut rtept = Trackpoint {
+                            coordinates: parse_coordinates(e.attributes()),
+                            ..Default::default()
+                        };
+                        runs.apply(&mut rtept);
+                        route.push_route_point(rtept, vec![]);
                     }
                 }
                 name if is_route_point_extension(name) => {
@@ -577,7 +637,7 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                     if value.is_empty() {
                         stack.pop();
                     } else {
-                        apply_text(&mut stack, &mut gpx, categories, &value);
+                        apply_text(&mut stack, &mut gpx, categories, &mut runs, &value);
                     }
                 }
                 match e.name().as_ref() {
@@ -614,9 +674,10 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                         }
                     }
                     "rtept" => {
-                        if let Some(GPXElement::Trackpoint(rtept)) = stack.pop()
+                        if let Some(GPXElement::Trackpoint(mut rtept)) = stack.pop()
                             && let Some(GPXElement::Track(_)) = stack.last()
                         {
+                            runs.apply(&mut rtept);
                             route.push_route_point(rtept, std::mem::take(&mut rpt_points));
                         }
                     }
@@ -639,9 +700,10 @@ pub fn parse(data: &[u8], categories: &mut TrackpointCategories) -> Result<File,
                         }
                     }
                     "trkpt" => {
-                        if let Some(GPXElement::Trackpoint(trkpt)) = stack.pop()
+                        if let Some(GPXElement::Trackpoint(mut trkpt)) = stack.pop()
                             && let Some(GPXElement::Segment(trkseg)) = stack.last_mut()
                         {
+                            runs.apply(&mut trkpt);
                             trkpt_chunk.trkpt.push(trkpt);
                             if trkpt_chunk.is_full() {
                                 trkseg.push(std::mem::take(&mut trkpt_chunk));
@@ -1289,6 +1351,53 @@ mod tests {
         // the tables are separate
         assert_eq!(categories.sac_scale.names(), ["mountain_hiking", "hiking"]);
         assert_eq!(categories.mtb_scale.names(), ["1"]);
+    }
+
+    #[test]
+    fn test_parse_runs_of_categories() {
+        let mut categories = TrackpointCategories::default();
+        let point = |tags: &str| {
+            format!(
+                r#"<trkpt lat="1" lon="2"><extensions><gpxtpx:TrackPointExtension><gpxtpx:Extensions>{tags}</gpxtpx:Extensions></gpxtpx:TrackPointExtension></extensions></trkpt>"#
+            )
+        };
+        let empty = r#"<trkpt lat="1" lon="2"/>"#;
+        let data = format!(
+            "<gpx><trk><trkseg>{}{empty}{}{empty}{empty}{}{empty}{}</trkseg><trkseg>{empty}</trkseg></trk></gpx>",
+            point(r#"<surface len="4">a</surface><highway len="9">h</highway>"#),
+            // a value replaces the run it is in, and an empty one does not
+            point("<surface></surface><highway>i</highway>"),
+            // without a valid length, for its point only
+            point(r#"<surface len="x">b</surface>"#),
+            // a run does not go on in the next segment
+            point(r#"<surface len="100">a</surface>"#),
+        );
+        let gpx = parse(data.as_bytes(), &mut categories).unwrap();
+        let values = |i: usize| {
+            gpx.trk[0].trkseg[i]
+                .iter()
+                .map(|p| {
+                    (
+                        p.surface.and_then(|c| categories.surface.name(c)),
+                        p.highway.and_then(|c| categories.highway.name(c)),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            values(0),
+            [
+                (Some("a"), Some("h")),
+                (Some("a"), Some("h")),
+                (Some("a"), Some("i")),
+                (Some("a"), None),
+                (None, None),
+                (Some("b"), None),
+                (None, None),
+                (Some("a"), None),
+            ]
+        );
+        assert_eq!(values(1), [(None, None)]);
     }
 
     #[test]
