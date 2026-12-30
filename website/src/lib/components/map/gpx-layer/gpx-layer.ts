@@ -9,6 +9,7 @@ import {
 import { map } from '$lib/components/map/map';
 import { waypointPopup } from './gpx-layer-popup';
 import { closestPointIndexIn } from '$lib/geo/closest-point';
+import { unwrap } from '$lib/geo/unwrap';
 import { getElevation, loadSVGIcon } from '$lib/utils';
 import { selectedWaypoint } from '$lib/components/toolbar/tools/waypoint/waypoint';
 import { getSvgForSymbol, getSymbolKey, WAYPOINT_MARKER_SIZE } from '$lib/data/symbols';
@@ -671,7 +672,8 @@ export class GPXLayer {
                     properties.width = properties.width + 2;
                     properties.opacity = Math.min(1, properties.opacity + 0.1);
                 }
-                return { ...feature, properties };
+                const coordinates = unwrap(feature.geometry.coordinates);
+                return { ...feature, properties, geometry: { ...feature.geometry, coordinates } };
             }),
         };
     }
