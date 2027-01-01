@@ -19,7 +19,7 @@
                 href="https://github.com/gpxstudio/gpx.studio/blob/main/LICENSE"
                 target="_blank"
             >
-                MIT © 2026 gpx.studio
+                MIT © 2027 gpx.studio
             </Button>
             <div class="mt-3 flex flex-row gap-1.5">
                 <LanguageSelect />
