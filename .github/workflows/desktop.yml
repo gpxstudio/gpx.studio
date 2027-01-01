@@ -69,7 +69,7 @@ jobs:
                   gh release delete "$DRAFT_TAG" --yes || true
                   if [ "$GITHUB_REF_NAME" = main ]; then
                       gh release create "$DRAFT_TAG" --draft --target "$GITHUB_SHA" \
-                          --title "Desktop $VERSION" --generate-notes \
+                          --title "Desktop $VERSION" \
                           --notes-file .github/desktop-release-notes.md
                   else
                       {
