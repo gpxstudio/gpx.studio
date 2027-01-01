@@ -4,6 +4,7 @@
         "app_title": "app",
         "embed_title": "l'editor de fitxers GPX en línia",
         "help_title": "ajuda",
+        "download_title": "download",
         "404_title": "no s'ha trobat la pàgina",
         "description": "Visualitza, edita i crea fitxers GPX en línia amb capacitats avançades de planificació de rutes i eines de processament de fitxers, mapes bonics i visualitzacions de dades detallades."
     },
