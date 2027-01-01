@@ -7,8 +7,8 @@ import wasm from 'vite-plugin-wasm';
 /** Whether the website is built for the desktop app (`npm run build:desktop`), which only has the app. */
 const desktop = process.env.BUILD_TARGET === 'desktop';
 
-/** The pages of the website, which the desktop app opens on gpx.studio: home, help and embed. */
-const websitePage = /\/src\/routes\/\[\[language\]\]\/(\+page\.|help\/|embed\/)/;
+/** The pages of the website, which the desktop app opens on gpx.studio: home, download, help and embed. */
+const websitePage = /\/src\/routes\/\[\[language\]\]\/(\+page\.|download\/|help\/|embed\/)/;
 
 /** The help guides, which the server imports too (for the titles of the pages). */
 const guide = /\/src\/lib\/docs\/.*\.mdx$/;

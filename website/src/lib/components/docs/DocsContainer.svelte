@@ -58,6 +58,27 @@
         @apply hover:underline;
     }
 
+    :global(.markdown td > a) {
+        @apply text-link;
+        @apply hover:underline;
+        @apply break-all;
+    }
+
+    :global(.markdown th, .markdown td) {
+        @apply px-3;
+        @apply py-2;
+        @apply text-left;
+    }
+
+    :global(.markdown td) {
+        @apply border-t;
+    }
+
+    :global(.markdown th) {
+        @apply text-foreground;
+        @apply font-semibold;
+    }
+
     :global(.markdown kbd) {
         @apply p-1;
         @apply rounded-md;

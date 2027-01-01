@@ -4,9 +4,10 @@
     import LanguageSelect from '$lib/components/LanguageSelect.svelte';
     import ModeSwitch from '$lib/components/ModeSwitch.svelte';
     import Logo from '$lib/components/Logo.svelte';
-    import { AtSign, BookOpenText, Heart, House, Map } from '@lucide/svelte';
+    import { AtSign, BookOpenText, Download, Heart, House, Map } from '@lucide/svelte';
     import { i18n } from '$lib/i18n/i18n.svelte';
     import { getURLForLanguage } from '$lib/utils';
+    import { page } from '$app/state';
 </script>
 
 <footer class="w-full px-12 py-10 border-t flex flex-col items-center">
@@ -53,6 +54,14 @@
                 >
                     <BookOpenText size="16" />
                     {i18n._('menu.help')}
+                </Button>
+                <Button
+                    variant="link"
+                    class="h-6 px-0 has-[>svg]:px-0 text-muted-foreground"
+                    href={resolve(getURLForLanguage(i18n.lang, '/download'))}
+                >
+                    <Download size="16" />
+                    {page.data.guideTitles.download}
                 </Button>
             </div>
             <div class="flex flex-col items-start gap-1" id="contact">

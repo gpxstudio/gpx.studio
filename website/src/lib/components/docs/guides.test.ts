@@ -63,7 +63,7 @@ describe('guides', () => {
         const root = new URL('../../docs/', import.meta.url);
         const missing: string[] = [];
         for (const language of Object.keys(languages)) {
-            for (const page of pages) {
+            for (const page of [...pages, 'download']) {
                 if (!existsSync(new URL(`${language}/${page}.mdx`, root))) {
                     missing.push(`${language}/${page}`);
                 }

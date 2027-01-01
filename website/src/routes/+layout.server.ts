@@ -23,6 +23,8 @@ export async function load({ params }) {
             ).metadata.title;
         }
     }
+    // not a guide, but written like them
+    guideTitles.download = (await getModule(language, 'download')).metadata.title;
 
     return {
         guideTitles,

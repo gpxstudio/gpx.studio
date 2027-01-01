@@ -1,0 +1,41 @@
+---
+title: Download
+---
+
+<script>
+    import DocsNote from '$lib/components/docs/DocsNote.svelte';
+</script>
+
+## { title }
+
+Download **gpx.studio** for desktop using the links below.
+
+| Platform | File |
+| --- | --- |
+| Windows (64-bit) | [gpx.studio_x64-setup.exe](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_x64-setup.exe) |
+| macOS (Apple silicon and Intel) | [gpx.studio_universal.dmg](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_universal.dmg) |
+| Linux (AppImage) | [gpx.studio_amd64.AppImage](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_amd64.AppImage) |
+| Linux (Debian, Ubuntu) | [gpx.studio_amd64.deb](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_amd64.deb) |
+| Linux (Fedora, openSUSE) | [gpx.studio_x86_64.rpm](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_x86_64.rpm) |
+
+## Opening the app for the first time
+
+The app is not signed with an Apple or Microsoft certificate yet, so Windows and macOS show a warning the first time you launch it.
+
+### Windows
+
+1. If your browser holds back the `-setup.exe` file, choose to keep it in the list of downloads.
+2. Run it. When **Windows protected your PC** appears, click <button>More info</button>, then <button>Run anyway</button>.
+
+<DocsNote>
+
+If **Smart App Control** blocks the installer, there is no way to make an exception for a single app: use <a href="./app" data-sveltekit-reload>gpx.studio in your browser</a> instead.
+
+</DocsNote>
+
+### macOS
+
+1. Open the `.dmg` file and drag **gpx.studio** to the **Applications** folder.
+2. Open the app from there. When macOS says that it could not verify it, click <button>Done</button>.
+3. Within the hour, go to **System Settings** > **Privacy & Security**, scroll down to **Security** and click <button>Open Anyway</button>.
+4. Confirm, and enter your password if asked.
