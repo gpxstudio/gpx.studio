@@ -171,6 +171,8 @@ jobs:
                   releaseId: ${{ needs.prepare.outputs.release_id }}
                   # given with the id for the addresses in `latest.json`
                   tagName: ${{ needs.prepare.outputs.draft_tag }}
+                  # without the version, so that `releases/latest/download/<name>` always gives the latest one
+                  releaseAssetNamePattern: '[name]_[arch][setup][ext]'
                   uploadUpdaterJson: ${{ github.ref_name == 'main' }}
 
             # after the build, which gives the app the website it embeds

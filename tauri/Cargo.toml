@@ -1,6 +1,6 @@
 [package]
 name = "gpx-studio-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Desktop shell for gpx.studio"
 edition = "2024"
 
