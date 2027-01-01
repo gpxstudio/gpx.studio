@@ -4,6 +4,7 @@
         "app_title": "app",
         "embed_title": "az online GPX szerkesztő",
         "help_title": "súgó",
+        "download_title": "download",
         "404_title": "oldal nem található",
         "description": "GPX fájlok online megtekintése, szerkesztése és létrehozása fejlett útvonal tervezési képességekkel és fájlfeldolgozó eszközökkel, gyönyörű térképekkel és részletes adatmegjelenítésekkel."
     },
