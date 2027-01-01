@@ -35,6 +35,7 @@ export const guideIcons: Record<string, string | Component<IconProps>> = {
     minify: Funnel,
     clean: SquareDashedMousePointer,
     'map-controls': '🗺',
+    'keyboard-shortcuts': '⌨️',
     gpx: '💾',
     integration: '{ 👩‍💻 }',
     faq: '🔮',
