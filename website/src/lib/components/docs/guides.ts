@@ -16,6 +16,7 @@ export const guides: Record<string, string[]> = {
         'clean',
     ],
     'map-controls': [],
+    'keyboard-shortcuts': [],
     gpx: [],
     integration: [],
     faq: [],
