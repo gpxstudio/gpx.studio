@@ -69,11 +69,15 @@ jobs:
                   gh release delete "$DRAFT_TAG" --yes || true
                   if [ "$GITHUB_REF_NAME" = main ]; then
                       gh release create "$DRAFT_TAG" --draft --target "$GITHUB_SHA" \
-                          --title "Desktop $VERSION" --generate-notes
+                          --title "Desktop $VERSION" --generate-notes \
+                          --notes-file .github/desktop-release-notes.md
                   else
-                      gh release create "$DRAFT_TAG" --draft --prerelease --target "$GITHUB_SHA" \
-                          --title "Desktop beta $VERSION" \
-                          --notes "Beta of the desktop app, built from $GITHUB_SHA on the dev branch. The builds are not signed yet: macOS and Windows will warn before opening them."
+                      {
+                          echo "Beta of the desktop app, built from $GITHUB_SHA on the dev branch."
+                          echo
+                          cat .github/desktop-release-notes.md
+                      } | gh release create "$DRAFT_TAG" --draft --prerelease --target "$GITHUB_SHA" \
+                          --title "Desktop beta $VERSION" --notes-file -
                   fi
                   echo "release_id=$(gh release view "$DRAFT_TAG" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
 
