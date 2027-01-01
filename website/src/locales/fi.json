@@ -4,6 +4,7 @@
         "app_title": "sovellus",
         "embed_title": "GPX-tiedostojen muokkaus verkossa",
         "help_title": "apua",
+        "download_title": "download",
         "404_title": "sivua ei löydy",
         "description": "Katsele, muokkaa ja luo GPX-tiedostoja verkossa edistyneitä reittisuunnittelutyökaluja, näyttäviä karttoja ja yksityiskohtaisia esityksiä hyödyntäen."
     },
