@@ -4,6 +4,7 @@
         "app_title": "app",
         "embed_title": "Editor online de archivos GPX",
         "help_title": "ayuda",
+        "download_title": "download",
         "404_title": "página no encontrada",
         "description": "Visualiza, edita y crea archivos GPX online con planificación avanzada de rutas y herramientas de procesamiento de archivos, bonitos mapas y visualizaciones detalladas de datos."
     },

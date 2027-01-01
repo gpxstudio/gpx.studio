@@ -4,6 +4,7 @@
         "app_title": "앱",
         "embed_title": "온라인 GPX 파일 편집기",
         "help_title": "도움말",
+        "download_title": "download",
         "404_title": "페이지를 찾을 수 없음",
         "description": "고급 경로 계획과 파일 처리 도구를 이용하여 온라인에서 GPX 파일을 확인하고, 편집하고, 생성하세요. 아름다운 지도와 정밀한 데이터 시각화도 지원합니다."
     },

@@ -1,0 +1,42 @@
+---
+title: Télécharger
+---
+
+<script>
+    import DocsNote from '$lib/components/docs/DocsNote.svelte';
+</script>
+
+## { title }
+
+Téléchargez l'application bureau gpx.studio en utilisant les liens ci-dessous.
+
+| Plateforme                    | Fichier                                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Windows (64-bit)              | [gpx.studio_x64-setup.exe](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_x64-setup.exe)   |
+| macOS (Intel & Apple silicon) | [gpx.studio_universal.dmg](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_universal.dmg)   |
+| Linux (AppImage)              | [gpx.studio_amd64.AppImage](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_amd64.AppImage) |
+| Linux (Debian, Ubuntu)        | [gpx.studio_amd64.deb](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_amd64.deb)           |
+| Linux (Fedora, openSUSE)      | [gpx.studio_x86_64.rpm](https://github.com/gpxstudio/gpx.studio/releases/latest/download/gpx.studio_x86_64.rpm)         |
+
+## Ouverture de l'application pour la première fois
+
+L'application n'est pas encore signée avec un certificat Microsoft ou Apple, donc Windows et macOS afficheront un avertissement la première fois que vous le lancerez.
+
+### Windows
+
+1. Si votre navigateur bloque le fichier `-setup.exe`, ouvrez la liste des téléchargements et choisissez de le garder.
+2. Lancez l'installateur.
+3. Windows SmartScreen peut afficher une fenêtre bleue indiquant que l'application n'a pas pu démarrer. Cliquez sur <button>Plus d'informations</button>, puis <button>Exécuter quand même</button>.
+
+<DocsNote>
+
+Si **Smart App Control** bloque l'installateur, vous ne pouvez pas faire d'exception pour une seule application : utilisez <a href="./app" data-sveltekit-reload>gpx.studio dans votre navigateur</a> à la place.
+
+</DocsNote>
+
+### macOS
+
+1. Ouvrez le fichier `.dmg` et faites glisser **gpx.studio** dans le dossier **Applications**.
+2. Ouvrez l'application à partir de cet emplacement. Vous devriez voir un avertissement indiquant que l'application n'a pas pu être vérifiée. Cliquez sur <button>Ok</button>.
+3. Allez dans les **Paramètres Système** > **Confidentialité & Sécurité**, descendez jusque **Sécurité** et cliquez sur <button>Ouvrir quand même</button>.
+4. Confirmez, puis entrez votre mot de passe si demandé.
