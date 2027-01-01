@@ -4,6 +4,7 @@
         "app_title": "app",
         "embed_title": "the online GPX file editor",
         "help_title": "даведка",
+        "download_title": "download",
         "404_title": "старонка не знойдзена",
         "description": "View, edit, and create GPX files online with advanced route planning capabilities and file processing tools, beautiful maps and detailed data visualizations."
     },
