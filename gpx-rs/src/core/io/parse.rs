@@ -3,7 +3,7 @@ use crate::{
     Author, Chunk, File, Link, LngLat, Route, Track, TrackSegment, Trackpoint,
     TrackpointCategories, TrackpointChunk, Waypoint, WaypointChunk, distance,
 };
-use chrono::DateTime;
+use chrono::{DateTime, NaiveDateTime};
 use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::Event;
 use quick_xml::events::attributes::{Attribute, Attributes};
@@ -115,6 +115,19 @@ fn parse_coordinates(attributes: Attributes<'_>) -> LngLat {
         }
     }
     coordinates
+}
+
+/// The time in milliseconds since the Unix epoch. The times of a GPX file are in UTC, and some
+/// applications write them without a time zone (`2024-05-01T06:10:00`).
+fn parse_time(value: &str) -> Option<i64> {
+    DateTime::parse_from_rfc3339(value)
+        .map(|time| time.timestamp_millis())
+        .or_else(|_| {
+            value
+                .parse::<NaiveDateTime>()
+                .map(|time| time.and_utc().timestamp_millis())
+        })
+        .ok()
 }
 
 /// Whether the element is a point of the detailed path of a route point (`gpxx:rpt`).
@@ -273,9 +286,7 @@ fn apply_text(
         }
         Some(GPXElement::Time) => {
             stack.pop();
-            let time = DateTime::parse_from_rfc3339(e)
-                .ok()
-                .map(|time| time.timestamp_millis());
+            let time = parse_time(e);
             match stack.last_mut() {
                 Some(GPXElement::Trackpoint(trkpt)) => trkpt.time = time,
                 Some(GPXElement::Waypoint(wpt)) => wpt.time = time,
@@ -1255,6 +1266,29 @@ mod tests {
         let data = r#"<gpx><metadata><time>2024-05-01T06:10:00Z</time></metadata></gpx>"#;
         let gpx = parse(data.as_bytes(), &mut Default::default()).unwrap();
         assert_eq!(gpx.info.time, Some(1714543800000));
+    }
+
+    #[test]
+    fn test_parse_time_without_a_time_zone_is_in_utc() {
+        let time = |time: &str| {
+            let gpx = parse_text(&format!(
+                r#"<gpx><metadata><time>{time}</time></metadata>
+                <wpt lat="1" lon="2"><time>{time}</time></wpt>
+                <trk><trkseg><trkpt lat="1" lon="2"><time>{time}</time></trkpt></trkseg></trk></gpx>"#
+            ));
+            let trkpt = gpx.trk[0].trkseg[0][0].time;
+            assert_eq!(gpx.info.time, trkpt);
+            assert_eq!(gpx.wpt[0].time, trkpt);
+            trkpt
+        };
+        assert_eq!(time("2024-05-01T06:10:00"), Some(1714543800000));
+        assert_eq!(time("2024-05-01T06:10:00.25"), Some(1714543800250));
+        // a time zone is still taken into account
+        assert_eq!(time("2024-05-01T08:10:00+02:00"), Some(1714543800000));
+        // what is not a time is still left out
+        assert_eq!(time("2024-05-01"), None);
+        assert_eq!(time("2024-13-01T06:10:00"), None);
+        assert_eq!(time("unknown"), None);
     }
 
     #[test]
